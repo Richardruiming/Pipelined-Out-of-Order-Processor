@@ -30,7 +30,6 @@ module cache (
     logic [22:0]    tag;
     state_e state;
     state_e state_next;
-    logic           arr_re;
     logic [3:0]     way_we; // that means we had a cache miss, we need to write to the victim way
     logic           lru_we; // whether we need to update lru, happens at every hit
     logic [255:0]   data_dout   [4];
@@ -113,7 +112,6 @@ module cache (
 
     always_comb begin
         state_next  = state;
-        arr_re      = 1'b0;
         way_we      = '0;
         lru_we      = 1'b0;
         ufp_rdata   = '0;
@@ -124,7 +122,6 @@ module cache (
         dfp_wdata   = '0;
         unique case (state)
             IDLE: begin
-                arr_re = 1'b1; // always read; keeps the SRAM enable off the late input
                 if ((|ufp_rmask) || (|ufp_wmask)) begin
                     state_next  = HIT;
                 end
@@ -171,7 +168,7 @@ module cache (
     generate for (genvar i = 0; i < 4; i++) begin : arrays
         mp_cache_data_array data_array (
             .clk0       (clk),
-            .csb0       (~(arr_re | way_we[i])), 
+            .csb0       (~(state != IDLE | way_we[i])), 
             .web0       (~way_we[i]),
             .wmask0     ((state == ALLOCATE) ? '1 : data_wmask),
             .addr0      (index),
@@ -180,7 +177,7 @@ module cache (
         );
         mp_cache_tag_array tag_array (
             .clk0       (clk),
-            .csb0       (~(arr_re | way_we[i])),
+            .csb0       (~(state != IDLE | way_we[i])),
             .web0       (~way_we[i]),
             .addr0      (index),
             .din0       (req_tag),
@@ -189,7 +186,7 @@ module cache (
         sp_ff_array dirty_array (
             .clk0       (clk),
             .rst0       (rst),
-            .csb0       (~(arr_re | way_we[i])),
+            .csb0       (~(state != IDLE | way_we[i])),
             .web0       (~way_we[i]),
             .addr0      (index),
             .din0       (state == HIT), // write hit dirties the line, fill leaves it clean
@@ -198,7 +195,7 @@ module cache (
         sp_ff_array valid_array (
             .clk0       (clk),
             .rst0       (rst),
-            .csb0       (~(arr_re | way_we[i])),
+            .csb0       (~(state != IDLE | way_we[i])),
             .web0       (~way_we[i]),
             .addr0      (index),
             .din0       (1'b1),
@@ -211,7 +208,7 @@ module cache (
     ) lru_array (
         .clk0       (clk),
         .rst0       (rst),
-        .csb0       (~(arr_re | lru_we)),
+        .csb0       (~(state != IDLE | lru_we)),
         .web0       (~lru_we),
         .addr0      (index),
         .din0       (lru_next),
