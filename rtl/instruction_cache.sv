@@ -1,4 +1,4 @@
-module cache (
+module instruction_cache (
     input   logic           clk,
     input   logic           rst,
 
@@ -6,7 +6,7 @@ module cache (
     input   logic   [31:0]  ufp_addr,
     input   logic   [3:0]   ufp_rmask,
     input   logic   [3:0]   ufp_wmask,
-    output  logic   [31:0]  ufp_rdata,
+    output  logic   [255:0] ufp_rdata,
     input   logic   [31:0]  ufp_wdata,
     output  logic           ufp_resp,
 
@@ -129,7 +129,7 @@ module cache (
             HIT: begin
                 if (any_hit) begin
                     ufp_resp    = 1'b1;
-                    ufp_rdata   = data_dout[hit_way][{req_offset, 5'b0} +: 32]; // start at calculated address, go up by 32 bits
+                    ufp_rdata   = data_dout[hit_way]; // for instructions, output entire cacheline
                     lru_we      = 1'b1;
                     if (req_write) begin
                         way_we[hit_way] = 1'b1; // write only the selected bytes, mark dirty
