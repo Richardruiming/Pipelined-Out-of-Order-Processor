@@ -36,7 +36,7 @@ module instruction_cache (
     logic [22:0]    tag_dout    [4]; // tag driven by the cache in 4-way
     logic           valid_dout  [4];
     logic           dirty_dout  [4];
-    logic [31:0]    data_wmask;     // !!BYTE!! enables into the 32-byte line
+    logic [31:0]    data_wmask;     // enables into the 32-byte line
     logic [2:0]     lru_dout;
     logic [2:0]     lru_next;
     logic [3:0]     hit;
