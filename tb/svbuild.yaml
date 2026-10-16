@@ -3,3 +3,8 @@ top_tb:
   source_dirs:
     - top_tb/
     - common/
+
+adaptor_tb:
+  tb_top: adaptor_tb/adaptor_tb.sv
+  source_dirs:
+    - adaptor_tb/

@@ -1,3 +1,7 @@
 top_tb:
   compile_first:
     - pkg/types.sv
+
+adaptor_tb:
+  compile_first:
+    - pkg/types.sv

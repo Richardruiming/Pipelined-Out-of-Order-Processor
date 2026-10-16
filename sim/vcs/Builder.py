@@ -105,7 +105,8 @@ class GenericBuilder(BaseVCSBuilder):
         return []
 
     def get_additional_plusargs(self, output_dir: str) -> Dict[str, any]:
-        return {}
+        # tb_wrapper requires this plusarg even without a DRAM model
+        return {"DRAM_TICK_PERIOD_PS": 833}
 
 
 class CPUBuilder(BaseVCSBuilder):

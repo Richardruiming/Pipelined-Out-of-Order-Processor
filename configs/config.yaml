@@ -54,3 +54,13 @@ top_tb:
     compile_ultra: true
     ungroup: true
     gate_clock: true
+
+adaptor_tb:
+  supported_targets: [compile, sim, audit, verdi]
+  sim:
+    <<: *common_simulation
+    tb_name: adaptor_tb
+    clock_period: 10000
+    builder: generic
+    sram_compilation_enabled: true
+    dw_ips: []
