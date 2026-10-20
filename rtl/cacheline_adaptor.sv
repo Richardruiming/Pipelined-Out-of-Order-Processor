@@ -63,7 +63,7 @@ module cacheline_adaptor (
             endcase
             if (dram_read && state != IDLE) begin
                 adaptor_rdata <= '0;
-                $display("%c[1;31m[OVERLAPPING DRAM READ] current state =%d%c[0m", 27, state, 27);
+                // $display("%c[1;31m[OVERLAPPING DRAM READ] current state =%d%c[0m", 27, state, 27);
             end
             
         end

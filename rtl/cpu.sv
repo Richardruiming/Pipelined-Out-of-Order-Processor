@@ -1,7 +1,5 @@
 module cpu
 
-// hello EVERYBODY --Richard 
-
 (
     input   logic               clk,
     input   logic               rst,
@@ -17,5 +15,44 @@ module cpu
     input   logic               dram_rvalid
 
 );   
+    logic [255:0]     unserialized_data; // output from the cacheline adaptor, input to the instruction cache
+    logic [255:0]     instruction_cache_rdata; // output from the instruction cache, input to the cpu
+    logic             instruction_cache_resp;
+    logic             cacheline_adaptor_resp; 
+    logic [31:0]      fetch_pc;
+
+    cacheline_adaptor adaptor(
+        .clk(clk),
+        .rst(rst),
+
+        .dram_read(dram_read),
+        .dram_rdata(dram_rdata),
+        .adaptor_resp(cacheline_adaptor_resp),
+        .adaptor_rdata(unserialized_data)
+    );
+
+
+    instruction_cache icache(
+        .clk(clk),
+        .rst(rst),
+
+        .ufp_addr(fetch_pc),
+        .ufp_rmask(4'b1111),
+        .ufp_wmask(4'b0000), 
+        .ufp_rdata(instruction_cache_rdata),   // output port, to the cpu
+        .ufp_wdata('0),
+        .ufp_resp(instruction_cache_resp),
+
+        .dfp_addr(dram_addr),                  // output port, to the dram
+        .dfp_read(dram_read),                  // ok this is kinda tricky, data go from dram to the cacheline adaptor, then to the instruction cache
+                                               // but the address goes straight from the instruction cache to the dram
+                                               
+        .dfp_write('0),                        // again I don't think the instruction cache will ever write to memory
+        .dfp_rdata(unserialized_data),         // cacheline adaptor output
+        .dfp_wdata('0),                        // I don't think the instruction cache will ever write to memory
+        .dfp_resp(cacheline_adaptor_resp)
+    );
     
+
+
 endmodule : cpu
