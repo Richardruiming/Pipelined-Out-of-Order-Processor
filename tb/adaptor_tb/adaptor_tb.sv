@@ -126,8 +126,6 @@ task automatic double_read();
     if (adaptor_rdata === {64'h8888_8888_8888_8888, 64'h7777_7777_7777_7777, 64'h6666_6666_6666_6666, 64'h5555_5555_5555_5555}) begin
         // $display("PASS: rdata = %h", adaptor_rdata);
         $display("%c[1;32m[CACHELINE DOUBLE READ] PASS: rdata = %h%c[0m", 27, adaptor_rdata, 27);
-        $display("%c[1;32mOne more green line for my mental health lol%c[0m", 27, 27);
-        // $display("%c[1;32m[SUCCESS] This is a green success message!%c[0m", 27, 27);
     end else
         $display("%c[1;31m[CACHELINE DOUBLE READ] FAIL: rdata = %h%c[0m", 27, adaptor_rdata, 27); // guys y'all can copy this as a template for you testbench
 endtask
@@ -172,8 +170,6 @@ task automatic overlapping_read();
     if (adaptor_rdata === {64'h8888_8888_8888_8888, 64'h7777_7777_7777_7777, 64'h6666_6666_6666_6666, 64'h5555_5555_5555_5555}) begin
         // $display("PASS: rdata = %h", adaptor_rdata);
         $display("%c[1;32m[CACHELINE DOUBLE READ] PASS: rdata = %h%c[0m", 27, adaptor_rdata, 27);
-        $display("%c[1;32mOne more green line for my mental health lol%c[0m", 27, 27);
-        // $display("%c[1;32m[SUCCESS] This is a green success message!%c[0m", 27, 27);
     end else
         $display("%c[1;31m[CACHELINE DOUBLE READ] FAIL: rdata = %h%c[0m", 27, adaptor_rdata, 27); // guys y'all can copy this as a template for you testbench
 endtask

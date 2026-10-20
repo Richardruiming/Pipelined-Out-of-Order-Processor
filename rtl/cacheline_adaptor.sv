@@ -45,10 +45,9 @@ module cacheline_adaptor (
 
         if (dram_read && state != IDLE) begin
             state_next = FIRST;
-            // $fatal(1, "ERROR: dram_read asserted while adaptor is still processing previous read.");
-            $display("%c[1;31m[OVERLAPPING DRAM READ] current adaptor_rdata = %h, current state = %d%c[0m", 27, adaptor_rdata, state, 27);
         end
     end
+
 
     always_ff @( posedge clk ) begin
         if (rst) begin
@@ -62,6 +61,10 @@ module cacheline_adaptor (
                 THIRD:  adaptor_rdata[191:128] <= dram_rdata;
                 FOURTH: adaptor_rdata[255:192] <= dram_rdata;
             endcase
+            if (dram_read && state != IDLE) begin
+                adaptor_rdata <= '0;
+                $display("%c[1;31m[OVERLAPPING DRAM READ] current state =%d%c[0m", 27, state, 27);
+            end
             
         end
     end
