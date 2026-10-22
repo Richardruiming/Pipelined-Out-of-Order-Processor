@@ -129,6 +129,8 @@ task automatic double_read();
     end else
         $display("%c[1;31m[CACHELINE DOUBLE READ] FAIL: rdata = %h%c[0m", 27, adaptor_rdata, 27); 
 
+endtask
+
 task automatic overlapping_read();
     @(negedge clk);
     dram_read = 1'b1;

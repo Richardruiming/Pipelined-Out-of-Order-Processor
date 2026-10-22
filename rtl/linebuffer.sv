@@ -49,12 +49,13 @@ module linebuffer (
     end
 
     always_comb begin
-        // if we are serving a request and hit, signal that data is ready to be read
-        lb_resp = fetch && hit && idle;
 
         // hit if we have a valid instruction and upper 27 bits of the request match
         // the upper 27 bits of the base addr of the cacheline 
         hit = valid_inst && (pc_req[31:5] == base_pc[31:5]);
+
+        // if we are serving a request and hit, signal that data is ready to be read
+        lb_resp = fetch && hit && idle;
 
         // we output the instruction specified by cacheline offset 
         inst_out = lb_data[32*pc_req[4:2] +: 32];

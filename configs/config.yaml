@@ -64,3 +64,13 @@ adaptor_tb:
     builder: generic
     sram_compilation_enabled: true
     dw_ips: []
+
+linebuffer_tb:
+  supported_targets: [compile, sim, audit, verdi]
+  sim:
+    <<: *common_simulation
+    tb_name: linebuffer_tb
+    clock_period: 10000
+    builder: generic
+    sram_compilation_enabled: true
+    dw_ips: []

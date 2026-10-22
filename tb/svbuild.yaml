@@ -8,3 +8,8 @@ adaptor_tb:
   tb_top: adaptor_tb/adaptor_tb.sv
   source_dirs:
     - adaptor_tb/
+
+linebuffer_tb:
+  tb_top: linebuffer_tb/linebuffer_tb.sv
+  source_dirs:
+      - linebuffer_tb/

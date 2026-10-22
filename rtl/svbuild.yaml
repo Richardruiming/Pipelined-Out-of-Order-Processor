@@ -5,3 +5,7 @@ top_tb:
 adaptor_tb:
   compile_first:
     - pkg/types.sv
+
+linebuffer_tb:
+  compile_first:
+    - pkg/types.sv
