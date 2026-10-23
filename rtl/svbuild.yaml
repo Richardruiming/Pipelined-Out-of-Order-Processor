@@ -9,3 +9,7 @@ adaptor_tb:
 linebuffer_tb:
   compile_first:
     - pkg/types.sv
+# Compile only the FIFO; unrelated caches must not block its unit test.
+queue_tb:
+  source_dirs:
+    - queue.sv

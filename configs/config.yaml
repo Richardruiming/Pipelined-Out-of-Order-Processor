@@ -74,3 +74,13 @@ linebuffer_tb:
     builder: generic
     sram_compilation_enabled: true
     dw_ips: []
+# FIFO unit test: no CPU, SRAM generation, RVFI, or program binary needed.
+queue_tb:
+  supported_targets: [compile, sim, audit, verdi]
+  sim:
+    <<: *common_simulation
+    tb_name: queue_tb
+    clock_period: 10000
+    builder: generic
+    sram_compilation_enabled: false
+    dw_ips: []
