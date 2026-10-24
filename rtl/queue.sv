@@ -59,6 +59,7 @@ module queue #(
                 default: count_q <= count_q;
             endcase
         end
+    end
 
     // No empty bypass: a simultaneous pop cannot consume the incoming item.
 endmodule
