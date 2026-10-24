@@ -20,6 +20,7 @@ module cpu
     logic             instruction_cache_resp;
     logic             cacheline_adaptor_resp; 
     logic [31:0]      fetch_pc;
+    logic [3:0]       instruction_cache_rmask;
 
     cacheline_adaptor adaptor(
         .clk(clk),
@@ -37,11 +38,11 @@ module cpu
         .rst(rst),
 
         .ufp_addr(fetch_pc),
-        .ufp_rmask(4'b1111),
+        .ufp_rmask(instruction_cache_rmask),   // input port             
         .ufp_wmask(4'b0000), 
         .ufp_rdata(instruction_cache_rdata),   // output port, to the cpu
         .ufp_wdata('0),
-        .ufp_resp(instruction_cache_resp),
+        .ufp_resp(instruction_cache_resp),     // output port
 
         .dfp_addr(dram_addr),                  // output port, to the dram
         .dfp_read(dram_read),                  // ok this is kinda tricky, data go from dram to the cacheline adaptor, then to the instruction cache
