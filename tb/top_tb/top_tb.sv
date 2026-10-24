@@ -26,14 +26,14 @@
     );
 
     // -------------- icache and cacheline adaptor connection testing  ---------------
-    logic [255:0] first_read;
+    logic [255:0] first_read second_read;
 
     task automatic icache_read(input logic [31:0] addr, output logic [255:0] data);
-        int cycles = 0;
         @(negedge clk);
-        dut.fetch_pc                = addr;
+        dut.fetch_pc = addr;
         dut.instruction_cache_rmask = 4'b1111;
 
+        int cycles = 0;
         while (!dut.instruction_cache_resp && cycles < 1000) begin
             @(negedge clk);
             cycles++;
@@ -53,23 +53,17 @@
         dut.instruction_cache_rmask = 4'b0000;
         wait (rst == 1'b0);
 
-        // test 1: cold miss, goes through the adaptor to the memory model
         icache_read(32'hAAAAA000, first_read);
-        $display("[ICACHE TEST] miss read @AAAAA000 rdata = %h", first_read);
+        $display("[ICACHE TEST] miss read @AAAAA000 rdata = %h", first_read); // the first read should be a miss 
 
-        // test 2: same address again, should hit and return the same line
-        begin
-            logic [255:0] second_read;
-            icache_read(32'hAAAAA000, second_read);
-            if (second_read === first_read)
-                $display("%c[1;32m[ICACHE TEST] PASS: hit matches miss, rdata = %h%c[0m", 27, second_read, 27);
-            else
-                $display("%c[1;31m[ICACHE TEST] FAIL: hit = %h, miss = %h%c[0m", 27, second_read, first_read, 27);
-        end
+        icache_read(32'hAAAAA000, second_read);
+        if (second_read === first_read)
+            $display("%c[1;32m[ICACHE TEST] PASS: hit matches miss, rdata = %h%c[0m", 27, second_read, 27);
+        else
+            $display("%c[1;31m[ICACHE TEST] FAIL: hit = %h, miss = %h%c[0m", 27, second_read, first_read, 27);
 
         $finish;
     end
-    // ---- end icache unit test ----
 
     always @(posedge clk) begin
         if (mon_itf.halt) begin
