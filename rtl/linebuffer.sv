@@ -3,6 +3,7 @@ module linebuffer (
     input  logic        rst,
 
     // request & actual output
+    input  logic        flush
     input  logic        fetch,
     input  logic [31:0] pc_req,
     output logic [31:0] inst_out,
@@ -29,7 +30,7 @@ module linebuffer (
     logic         idle;
 
     always_ff @(posedge clk) begin
-        if(rst) begin
+        if(rst || flush) begin
             base_pc <= '0;
             lb_data <= '0;
             valid_inst <= 1'b0;

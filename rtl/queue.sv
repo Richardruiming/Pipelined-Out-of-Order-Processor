@@ -27,17 +27,17 @@ module queue #(
     assign full = (count_q == CAPACITY);
 
   
-    // Even when full, accept a push only if a pop makes room.
+    // Even when full, accept a push only if a pop makes room
     assign do_pop = pop && !empty;
     assign do_push = push && (!full || do_pop);
 
-    // FWFT output: pop removes the visible head at the rising edge.
+    // FWFT output: pop removes the visible head at the rising edge
     assign dout = empty ? '0 : mem[rptr_q];
 
     always_ff @(posedge clk) begin
         if (rst || flush) begin
           
-            // Reset the bookkeeping, not the whole memory.
+            // reset the queue
             wptr_q <= '0;
             rptr_q <= '0;
             count_q <= '0;
@@ -45,7 +45,7 @@ module queue #(
             if (do_push) begin
                 mem[wptr_q] <= din;
              
-                // Wrap at the last entry, not at the pointer's numeric limit.
+                // wrap at the last entry
                 wptr_q <= (wptr_q == LAST_ADDR)
                           ? '0 : wptr_q + 1'b1;
             end
@@ -60,6 +60,4 @@ module queue #(
             endcase
         end
     end
-
-    // No empty bypass: a simultaneous pop cannot consume the incoming item.
 endmodule
