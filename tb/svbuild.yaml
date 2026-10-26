@@ -13,3 +13,8 @@ linebuffer_tb:
   tb_top: linebuffer_tb/linebuffer_tb.sv
   source_dirs:
       - linebuffer_tb/
+
+queue_tb:
+  tb_top: queue_tb/queue_tb.sv
+  source_dirs:
+    - queue_tb/

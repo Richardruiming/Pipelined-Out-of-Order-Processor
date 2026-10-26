@@ -326,7 +326,11 @@ def collect_sv_files(rtl_root: Path, source_dirs: List[str]) -> List[str]:
             )
             continue
 
-        if os.path.isdir(full_scope_path):
+        # Allow a profile to select one RTL file as well as a directory.
+        # 單元測試可只選 queue.sv，避免拉入未整合好的 CPU/cache。
+        if os.path.isfile(full_scope_path) and full_scope_path.endswith(".sv"):
+            sv_files.append(full_scope_path)
+        elif os.path.isdir(full_scope_path):
             scope_files = glob(os.path.join(full_scope_path, "**/*.sv"), recursive=True)
             sv_files.extend(scope_files)
         else:

@@ -25,6 +25,46 @@
         .dram_if(dram.dram)
     );
 
+    // -------------- icache and cacheline adaptor connection testing  ---------------
+    logic [255:0] first_read second_read;
+
+    task automatic icache_read(input logic [31:0] addr, output logic [255:0] data);
+        @(negedge clk);
+        dut.fetch_pc = addr;
+        dut.instruction_cache_rmask = 4'b1111;
+
+        int cycles = 0;
+        while (!dut.instruction_cache_resp && cycles < 1000) begin
+            @(negedge clk);
+            cycles++;
+        end
+        
+        if (cycles >= 1000) begin
+            $display("%c[1;31m[ICACHE TEST] TIMEOUT waiting for ufp_resp, addr = %h%c[0m", 27, addr, 27);
+            $finish;
+        end
+        data = dut.instruction_cache_rdata;
+        @(negedge clk);
+        dut.instruction_cache_rmask = 4'b0000;
+    endtask
+
+    initial begin
+        dut.fetch_pc                = 32'hAAAAA000;
+        dut.instruction_cache_rmask = 4'b0000;
+        wait (rst == 1'b0);
+
+        icache_read(32'hAAAAA000, first_read);
+        $display("[ICACHE TEST] miss read @AAAAA000 rdata = %h", first_read); // the first read should be a miss 
+
+        icache_read(32'hAAAAA000, second_read);
+        if (second_read === first_read)
+            $display("%c[1;32m[ICACHE TEST] PASS: hit matches miss, rdata = %h%c[0m", 27, second_read, 27);
+        else
+            $display("%c[1;31m[ICACHE TEST] FAIL: hit = %h, miss = %h%c[0m", 27, second_read, first_read, 27);
+
+        $finish;
+    end
+
     always @(posedge clk) begin
         if (mon_itf.halt) begin
             $finish;
