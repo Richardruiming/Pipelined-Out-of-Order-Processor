@@ -1,5 +1,5 @@
 module queue #(
-    parameter DATA_WIDTH = 64,zz
+    parameter DATA_WIDTH = 64,
     parameter QUEUE_DEPTH = 8
 ) (
     input  logic clk,

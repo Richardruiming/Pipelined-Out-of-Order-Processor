@@ -3,7 +3,7 @@ module linebuffer (
     input  logic        rst,
 
     // request & actual output
-    input  logic        flush
+    input  logic        flush,
     input  logic        fetch,
     input  logic [31:0] pc_req,
     output logic [31:0] inst_out,

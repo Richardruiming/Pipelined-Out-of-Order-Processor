@@ -103,7 +103,7 @@ module cpu
     // else, for now, if we push into queue, get next inst.
     always_ff @(posedge clk) begin
         if(rst) begin
-            fetch_pc <= 32'hAAAA0000;
+            fetch_pc <= 32'hAAAAA000;
             imem_pending <= 1'b0;
             flush <= 1'b0;
         end
