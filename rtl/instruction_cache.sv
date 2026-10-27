@@ -124,11 +124,13 @@ module instruction_cache (
         dfp_wdata   = '0;
         unique case (state)
             IDLE: begin
+                $display("[IDLE]");
                 if ((|ufp_rmask) || (|ufp_wmask)) begin
                     state_next  = HIT;
                 end
             end
             HIT: begin
+                $display("[HIT]");
                 if (any_hit) begin
                     ufp_resp    = 1'b1;
                     ufp_rdata   = data_dout[hit_way]; // for instructions, output entire cacheline
@@ -141,6 +143,7 @@ module instruction_cache (
                     state_next  = WRITEBACK;
                 end else begin
                     state_next  = ALLOCATE;
+                    $display("NO HIT, HAS TO GO TO DRAM FOR DATA");
                 end
             end
             WRITEBACK: begin
@@ -152,12 +155,14 @@ module instruction_cache (
                 end
             end
             ALLOCATE: begin
+                $display("[ALLOCATE]");
                 dfp_read    = 1'b1;
                 dfp_addr    = {req_tag, req_index, 5'b0};
                 state_next = ALLOCATE_FINAL;
             end
 
             ALLOCATE_FINAL: begin
+                $display("[ALLOCATE_FINAL]");
                 dfp_read = 1'b0;
                 if (dfp_resp) begin
                     way_we[victim_way]  = 1'b1;

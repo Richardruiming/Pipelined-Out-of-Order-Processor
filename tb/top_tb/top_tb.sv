@@ -26,42 +26,60 @@
     );
 
     // -------------- icache and cacheline adaptor connection testing  ---------------
-    logic [255:0] first_read second_read;
+    // The linebuffer is not hooked up in cpu.sv yet, so we drive the cache request
+    // (inst_cache_addr / inst_cache_rmask) directly from here.
+    logic [255:0] first_read, second_read;
+    int           first_cycles, second_cycles;
 
-    task automatic icache_read(input logic [31:0] addr, output logic [255:0] data);
+    task automatic icache_read(
+        input  logic [31:0]  addr,
+        output logic [255:0] data,
+        output int           cycles
+    );
         @(negedge clk);
-        dut.fetch_pc = addr;
-        dut.instruction_cache_rmask = 4'b1111;
+        dut.inst_cache_addr  = addr;
+        dut.inst_cache_rmask = 4'b1111;
+        cycles = 0;
 
-        int cycles = 0;
+        // cache latches the request on the next posedge, resp comes in a later cycle
+        @(negedge clk);
         while (!dut.instruction_cache_resp && cycles < 1000) begin
             @(negedge clk);
             cycles++;
         end
-        
+
         if (cycles >= 1000) begin
-            $display("%c[1;31m[ICACHE TEST] TIMEOUT waiting for ufp_resp, addr = %h%c[0m", 27, addr, 27);
-            $finish;
+            $fatal(0, "[ICACHE TEST] TIMEOUT waiting for ufp_resp, addr = %h", addr);
         end
+
         data = dut.instruction_cache_rdata;
-        @(negedge clk);
-        dut.instruction_cache_rmask = 4'b0000;
+        $display("[ICACHE TEST] addr %h: resp after %0d extra cycles, rdata = %h", addr, cycles, data);
+
+        // drop the request, otherwise the cache starts another one
+        dut.inst_cache_rmask = 4'b0000;
     endtask
 
     initial begin
-        dut.fetch_pc                = 32'hAAAAA000;
-        dut.instruction_cache_rmask = 4'b0000;
+        dut.inst_cache_addr  = '0;
+        dut.inst_cache_rmask = 4'b0000;
         wait (rst == 1'b0);
 
-        icache_read(32'hAAAAA000, first_read);
-        $display("[ICACHE TEST] miss read @AAAAA000 rdata = %h", first_read); // the first read should be a miss 
+        icache_read(32'hAAAAA000, first_read, first_cycles);
 
-        icache_read(32'hAAAAA000, second_read);
-        if (second_read === first_read)
-            $display("%c[1;32m[ICACHE TEST] PASS: hit matches miss, rdata = %h%c[0m", 27, second_read, 27);
-        else
-            $display("%c[1;31m[ICACHE TEST] FAIL: hit = %h, miss = %h%c[0m", 27, second_read, first_read, 27);
+        if (first_read === 1'bx || first_read == '0)
+            $fatal(0, "[ICACHE TEST] FAIL: miss returned X or all zeros: %h", first_read);
 
+        // second read of the same line should hit
+        icache_read(32'hAAAAA000, second_read, second_cycles);
+
+        if (second_read !== first_read)
+            $fatal(0, "[ICACHE TEST] FAIL: hit = %h, miss = %h", second_read, first_read);
+
+        if (second_cycles >= first_cycles)
+            $fatal(0, "[ICACHE TEST] FAIL: second read (%0d cycles) was not faster than miss (%0d cycles)",
+                   second_cycles, first_cycles);
+
+        $display("%c[1;32m[ICACHE TEST] PASS: hit matches miss, rdata = %h%c[0m", 27, second_read, 27);
         $finish;
     end
 
