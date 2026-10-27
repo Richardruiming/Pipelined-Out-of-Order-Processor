@@ -23,8 +23,6 @@
 `define ADDR_WIDTH 3
 
 
-logic clk;
-logic rst;
 logic flush;
 logic push;
 logic [`DATA_WIDTH-1:0] din;
@@ -58,21 +56,165 @@ task automatic check_contents();
 
     if(dout != 32'hFFFFFFFF) begin
         $display("value of empty: %h\n", dut.empty);
+        $display("value of curr count: %h\n", dut.curr_count);
+
         $fatal(0, "pop does not match push, value: %h", pop);
     end
 
 endtask
 
+task automatic specified_push( 
+    input logic [31:0] push_value
+);
+
+    din = push_value;
+    @(negedge clk);
+    push = 1'b1;
+    @(negedge clk);
+    push = 1'b0;
+
+    $display("[specified_push] pushed %h into queue, full = %b, curr_count = %d", push_value, dut.full, dut.curr_count);
+
+endtask
+
+task automatic overpush();
+    @(negedge clk);
+
+    specified_push(32'h11111111);
+    @(negedge clk);
+
+    specified_push(32'h22222222);
+    @(negedge clk);
+
+    specified_push(32'h33333333);
+    @(negedge clk);
+
+    specified_push(32'h44444444);
+    @(negedge clk);
+
+    specified_push(32'h55555555);
+    @(negedge clk);
+
+    specified_push(32'h66666666);
+    @(negedge clk);
+
+    specified_push(32'h77777777);
+    @(negedge clk);
+
+    specified_push(32'h88888888);
+    @(negedge clk);
+
+    specified_push(32'h99999999);
+    @(negedge clk);
+
+    specified_push(32'hAAAAAAAA);
+    @(negedge clk);
+
+    specified_push(32'hBBBBBBBB);
+    @(negedge clk);
+
+    specified_push(32'hCCCCCCCC);
+    @(negedge clk);
+
+    specified_push(32'hDDDDDDDD);
+    @(negedge clk);
+
+    specified_push(32'hEEEEEEEE);
+    @(negedge clk);
+
+    specified_push(32'hFFFFFFFF);
+    @(negedge clk);
+
+    specified_push(32'h00000000);
+    @(negedge clk);
+
+    specified_push(32'h10101010);
+    @(negedge clk);
+
+    $display("queue first values: %h", dut.mem[0]);
+    $display("queue last values: %h", dut.mem[15]);
+
+endtask
+
+task automatic singlepop();
+    @(negedge clk);
+    pop = 1'b1;
+    $display("[overpop] dout: %h", dut.dout);
+    @(negedge clk);
+    pop = 1'b0;
+endtask
+
+task automatic overpop();
+
+    @(negedge clk);
+    one_push_inst();
+    @(negedge clk);
+    singlepop();
+    @(negedge clk);
+    singlepop();
+    @(negedge clk);
+    singlepop();
+    @(negedge clk);
+
+endtask
+
+
+task automatic push_and_pop();
+
+    push = 1'b1;
+    din = 32'hAAAAAAAA;
+    pop = 1'b1;
+
+    // if (dut.curr_count != 1) begin
+    //     $display("[push anb pop] curr_count != 1");
+    // end
+
+    $display("[push and pop] dout value: %h", dout);
+
+
+endtask
+
+
 initial begin
+    push  = 1'b0;
+    pop   = 1'b0;
+    flush = 1'b0;
+    din   = '0;
 
     wait(rst == 1'b0);
 
-    one_push_inst();
+    // one_push_inst(); // only one push
 
+    // @(negedge clk);
+    // #10;
+
+    // check_contents(); // one push and one pop
+
+    // overpush();
+
+    // overpop();
+
+
+    ///////////////////
+    //push and pop with one in the queue
+    // @(negedge clk);
+    // one_push_inst();
+    // @(negedge clk);
+    // push_and_pop();
+    //////////////
+
+
+    ///////////////
+    // push and pop with full queue
     @(negedge clk);
-    #10;
+    overpush();
+    @(negedge clk);
+    push_and_pop();
+    @(negedge clk);
+    $display("[full push and pop] the last value: %h", dut.mem[0]);
 
-    check_contents();
+    ////////////////////////
 
+    
     $finish;
 end

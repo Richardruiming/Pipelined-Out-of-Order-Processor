@@ -16,7 +16,7 @@ module queue_rewrite #(
    
     logic [DATA_WIDTH-1:0] mem [0:QUEUE_DEPTH-1];
     logic [ADDR_WIDTH-1:0] write_ptr, read_ptr;
-    int curr_count;
+    logic [ADDR_WIDTH:0] curr_count; // one extra bit so it can represent QUEUE_DEPTH (full)
     logic do_push, do_pop;
 
     assign empty = (curr_count == 0);
@@ -29,7 +29,7 @@ module queue_rewrite #(
         if (rst || flush) begin
             write_ptr <= '0;
             read_ptr <= '0;
-            curr_count <= 0;
+            curr_count <= '0;
         end else begin
             if (do_push) begin
                 mem[write_ptr] <= din;
@@ -39,8 +39,12 @@ module queue_rewrite #(
                 read_ptr <= read_ptr + 1'b1;
             end
             case ({do_push, do_pop})
-                2'b10: curr_count <= curr_count + 1;
-                2'b01: curr_count <= curr_count - 1;
+                2'b10: begin 
+                    curr_count <= curr_count + 1'b1;
+                end 
+                2'b01: begin 
+                    curr_count <= curr_count - 1'b1;
+                end
                 default: curr_count <= curr_count; // if both push and pop, or no-push-no-pop, count doesn't change
             endcase
         end
