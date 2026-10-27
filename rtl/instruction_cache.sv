@@ -154,7 +154,7 @@ module instruction_cache (
             ALLOCATE: begin
                 dfp_read    = 1'b1;
                 dfp_addr    = {req_tag, req_index, 5'b0};
-                state_next = ALLOCATE_FINAL
+                state_next = ALLOCATE_FINAL;
             end
 
             ALLOCATE_FINAL: begin
