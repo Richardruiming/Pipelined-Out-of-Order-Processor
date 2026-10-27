@@ -18,11 +18,12 @@ module instruction_cache (
     output  logic   [255:0] dfp_wdata,
     input   logic           dfp_resp
 );
-    typedef enum logic [1:0] {
-        IDLE      = 2'b00,
-        HIT       = 2'b01,
-        WRITEBACK = 2'b10,
-        ALLOCATE  = 2'b11
+    typedef enum logic [2:0] {
+        IDLE      = 3'b000,
+        HIT       = 3'b001,
+        WRITEBACK = 3'b010,
+        ALLOCATE  = 3'b011,
+        ALLOCATE_FINAL  = 3'b100
     } state_e;
 
     logic [2:0]     offset;
@@ -43,6 +44,7 @@ module instruction_cache (
     logic           any_hit;
     logic [1:0]     hit_way;
     logic [1:0]     victim_way;
+    logic           dfp_read_one_cycle;
 
     assign offset   = ufp_addr[4:2];
     assign index    = ufp_addr[8:5];
@@ -152,15 +154,29 @@ module instruction_cache (
             ALLOCATE: begin
                 dfp_read    = 1'b1;
                 dfp_addr    = {req_tag, req_index, 5'b0};
+                state_next = ALLOCATE_FINAL
+            end
+
+            ALLOCATE_FINAL: begin
+                dfp_read = 1'b0;
                 if (dfp_resp) begin
                     way_we[victim_way]  = 1'b1;
-                    state_next          = IDLE;
+                    state_next = IDLE;
                 end
             end
             default: begin
                 state_next  = IDLE;
             end
         endcase
+    end
+
+    always_ff @( posedge clk ) begin 
+        if (dfp_read) begin
+            dfp_read_one_cycle <= 1'b1;
+        end
+        if (dfp_read && dfp_read_one_cycle) begin
+            dfp_read_one_cycle <= '0;
+        end
     end
 
     // csb0: chip select, active low. 1 means SRAM does nothing this cycle
