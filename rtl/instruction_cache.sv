@@ -192,9 +192,12 @@ module instruction_cache (
             .clk0       (clk),
             .csb0       (~(state != IDLE | way_we[i])), 
             .web0       (~way_we[i]),
+
+            // when in ALLOCATE_FINAL that means all 256 bits are being written, data comes from dram
+            // else it comes from the cpu, then we use wmask
             .wmask0     ((state == ALLOCATE_FINAL) ? '1 : data_wmask),
             .addr0      (index),
-            .din0       ((state == ALLOCATE_FINAL) ? dfp_rdata : {8{req_wdata}}),
+            .din0       ((state == ALLOCATE_FINAL) ? dfp_rdata : {8{req_wdata}}), // copy it 8 times and wmask select
             .dout0      (data_dout[i])
         );
         mp_cache_tag_array tag_array (
