@@ -79,55 +79,38 @@ endtask
 
 task automatic overpush();
     @(negedge clk);
-
     specified_push(32'h11111111);
     @(negedge clk);
-
     specified_push(32'h22222222);
     @(negedge clk);
-
     specified_push(32'h33333333);
     @(negedge clk);
-
     specified_push(32'h44444444);
     @(negedge clk);
-
     specified_push(32'h55555555);
     @(negedge clk);
-
     specified_push(32'h66666666);
     @(negedge clk);
-
     specified_push(32'h77777777);
     @(negedge clk);
-
     specified_push(32'h88888888);
     @(negedge clk);
-
     specified_push(32'h99999999);
     @(negedge clk);
-
     specified_push(32'hAAAAAAAA);
     @(negedge clk);
-
     specified_push(32'hBBBBBBBB);
     @(negedge clk);
-
     specified_push(32'hCCCCCCCC);
     @(negedge clk);
-
     specified_push(32'hDDDDDDDD);
     @(negedge clk);
-
     specified_push(32'hEEEEEEEE);
     @(negedge clk);
-
     specified_push(32'hFFFFFFFF);
     @(negedge clk);
-
     specified_push(32'h00000000);
     @(negedge clk);
-
     specified_push(32'h10101010);
     @(negedge clk);
 
