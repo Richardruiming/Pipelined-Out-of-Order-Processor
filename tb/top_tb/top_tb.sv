@@ -26,8 +26,6 @@
     );
 
     // -------------- icache and cacheline adaptor connection testing  ---------------
-    // The linebuffer is not hooked up in cpu.sv yet, so we drive the cache request
-    // (inst_cache_addr / inst_cache_rmask) directly from here.
     logic [255:0] first_read, second_read;
     int           first_cycles, second_cycles;
 
@@ -51,7 +49,6 @@
         if (cycles >= 1000) begin
             $fatal(0, "[ICACHE TEST] TIMEOUT waiting for ufp_resp, addr = %h", addr);
         end
-
         data = dut.instruction_cache_rdata;
         $display("[ICACHE TEST] addr %h: resp after %0d extra cycles, rdata = %h", addr, cycles, data);
 
@@ -63,6 +60,7 @@
         dut.inst_cache_addr  = '0;
         dut.inst_cache_rmask = 4'b0000;
         wait (rst == 1'b0);
+        
 
         icache_read(32'hAAAAA000, first_read, first_cycles);
 

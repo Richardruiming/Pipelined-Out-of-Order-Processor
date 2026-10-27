@@ -40,6 +40,7 @@ module cpu
 
         .dram_read(dram_read),
         .dram_rdata(dram_rdata),
+        .dram_rvalid(dram_rvalid),
         .adaptor_resp(cacheline_adaptor_resp),
         .adaptor_rdata(unserialized_data)
     );

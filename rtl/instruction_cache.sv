@@ -132,6 +132,7 @@ module instruction_cache (
             HIT: begin
                 $display("[HIT]");
                 if (any_hit) begin
+                    $display("[HIT] hit way: %b", hit_way);
                     ufp_resp    = 1'b1;
                     ufp_rdata   = data_dout[hit_way]; // for instructions, output entire cacheline
                     lru_we      = 1'b1;
@@ -191,9 +192,9 @@ module instruction_cache (
             .clk0       (clk),
             .csb0       (~(state != IDLE | way_we[i])), 
             .web0       (~way_we[i]),
-            .wmask0     ((state == ALLOCATE) ? '1 : data_wmask),
+            .wmask0     ((state == ALLOCATE_FINAL) ? '1 : data_wmask),
             .addr0      (index),
-            .din0       ((state == ALLOCATE) ? dfp_rdata : {8{req_wdata}}),
+            .din0       ((state == ALLOCATE_FINAL) ? dfp_rdata : {8{req_wdata}}),
             .dout0      (data_dout[i])
         );
         mp_cache_tag_array tag_array (

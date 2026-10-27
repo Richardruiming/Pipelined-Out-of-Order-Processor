@@ -1,13 +1,18 @@
 logic           dram_read;
 logic [63:0]    dram_rdata;
+logic           dram_rvalid;
 logic           adaptor_resp;
 logic [255:0]   adaptor_rdata;
+
+// every test beat is non-zero, so a non-zero dram_rdata means the beat is valid
+assign dram_rvalid = (dram_rdata != '0);
 
 cacheline_adaptor dut (
     .clk            (clk),
     .rst            (rst),
     .dram_read      (dram_read),
     .dram_rdata     (dram_rdata),
+    .dram_rvalid    (dram_rvalid),
     .adaptor_resp   (adaptor_resp),
     .adaptor_rdata  (adaptor_rdata)
 );

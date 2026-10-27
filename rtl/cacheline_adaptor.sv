@@ -4,6 +4,7 @@ module cacheline_adaptor (
 
     input   logic               dram_read,
     input   logic [63:0]        dram_rdata,
+    input   logic               dram_rvalid,
     // input   logic               data_consumed, // I don't think this feature is mandatory but I think this will be useful
    
     output  logic               adaptor_resp,
@@ -16,7 +17,8 @@ module cacheline_adaptor (
         FIRST,
         SECOND,
         THIRD,
-        FOURTH
+        FOURTH,
+        DONE
     } state, state_next;
 
     always_comb begin 
@@ -32,11 +34,12 @@ module cacheline_adaptor (
                 end
             end 
 
-            FIRST:  state_next = SECOND; 
-            SECOND: state_next = THIRD; 
-            THIRD:  state_next = FOURTH; 
+            FIRST:  if (dram_rvalid) state_next = SECOND; 
+            SECOND: if (dram_rvalid) state_next = THIRD; 
+            THIRD:  if (dram_rvalid) state_next = FOURTH; 
+            FOURTH: if (dram_rvalid) state_next = DONE;
 
-            FOURTH: begin
+            DONE: begin
                 state_next = IDLE;
                 adaptor_resp = 1'b1;
             end
@@ -56,10 +59,11 @@ module cacheline_adaptor (
             case (state)
                 IDLE:   adaptor_rdata <= adaptor_rdata; // not sure about this line, 
                                                         // if anything goes wrong is prob because adaptor latches the previous value
-                FIRST:  adaptor_rdata[63:0]   <= dram_rdata;
-                SECOND: adaptor_rdata[127:64]  <= dram_rdata;
-                THIRD:  adaptor_rdata[191:128] <= dram_rdata;
-                FOURTH: adaptor_rdata[255:192] <= dram_rdata;
+                FIRST:  if (dram_rvalid) adaptor_rdata[63:0]    <= dram_rdata;
+                SECOND: if (dram_rvalid) adaptor_rdata[127:64]  <= dram_rdata;
+                THIRD:  if (dram_rvalid) adaptor_rdata[191:128] <= dram_rdata;
+                FOURTH: if (dram_rvalid) adaptor_rdata[255:192] <= dram_rdata;
+                DONE:   adaptor_rdata <= adaptor_rdata;
             endcase
             if (dram_read && state != IDLE) begin
                 adaptor_rdata <= '0;
