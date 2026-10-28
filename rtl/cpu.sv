@@ -84,11 +84,15 @@ module cpu
         .inst_cache_rmask(inst_cache_rmask)
     );
 
-    queue inst_queue(
+    queue_rewrite #(
+        .DATA_WIDTH(32),
+        .QUEUE_DEPTH(16),
+        .ADDR_WIDTH(4)
+    ) inst_queue(
         .clk(clk),
         .rst(rst),
         .flush(flush),
-        .push(lb_resp),
+        .push(inst_queue_push),
         .din(fetched_inst),
 
         .full(inst_queue_full),
@@ -101,6 +105,8 @@ module cpu
     
     // ONLY FOR TEST //
     // logic [31:0] fetch;
+    assign inst_queue_pop = 1'b0;
+   
     assign inst_queue_push = lb_resp && fetch; // only push if we have a new inst. and queue is not full
 
     // if reset, set pc to default

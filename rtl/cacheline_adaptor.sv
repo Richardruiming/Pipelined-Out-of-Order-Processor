@@ -74,7 +74,7 @@ module cacheline_adaptor (
                                                         // if anything goes wrong is prob because adaptor latches the previous value
                 FIRST: begin
                     if (dram_rvalid) begin
-                        $display("[adaptor] FIRST STATE, dram data = %h", dram_rdata);
+                        // $display("[adaptor] FIRST STATE, dram data = %h", dram_rdata);
                         adaptor_rdata[63:0]    <= dram_rdata;
                     end
                 end

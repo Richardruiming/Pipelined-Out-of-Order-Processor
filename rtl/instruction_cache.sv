@@ -125,7 +125,6 @@ module instruction_cache (
         unique case (state)
             IDLE: begin
                 if ((|ufp_rmask) || (|ufp_wmask)) begin
-                    $display("[ICACHE] IDLE and HIT");
                     state_next  = HIT;
                 end
             end
@@ -141,7 +140,6 @@ module instruction_cache (
                 end else if (dirty_dout[victim_way]) begin
                     state_next  = WRITEBACK;
                 end else begin
-                    $display("[ICACHE] HIT AND ALLOCATE");
                     state_next  = ALLOCATE;
                 end
             end
@@ -154,7 +152,6 @@ module instruction_cache (
                 end
             end
             ALLOCATE: begin
-                $display("ALLOCATE REACHED, DFP READ IS ASSERTED");
                 dfp_read    = 1'b1;
                 dfp_addr    = {req_tag, req_index, 5'b0};
                 state_next = ALLOCATE_FINAL;

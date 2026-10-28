@@ -222,31 +222,61 @@ dram_if dram(.clk(clk), .rst(rst));
     endtask
 
 
-    // task automatic final_test();
+    task automatic push_n_times(
+        input int num_pushes
+    );
+        for(int i = 0; i < num_pushes; i++) begin
+            @(posedge clk iff dut.inst_queue_push);
+            @(negedge clk)
+            show_queue();
+        end
+    endtask
 
-    // endtask
+    task automatic backpressure();
+
+        logic [31:0] saved_pc;
+
+        wait(dut.inst_queue_full);
+
+        $display("backpressure, queue is full, pc is: %h", dut.fetch_pc);
+        show_queue();
+
+        saved_pc = dut.fetch_pc;
+
+        repeat (20) @(negedge clk);
+
+        $display("backpressure applied, after 20 more cycles pc is: %h", dut.fetch_pc);
+        show_queue();
+
+    endtask
 
     initial begin
 
         wait (rst == 1'b0);
 
         #5;
-        $display("RESETTED");
+        $display("RESET");
         
         // downstream_and_linebuffer();
         // test_downstream();
-        @(negedge clk);
-        wait(dut.lb_resp == 1'b1);
-        @(negedge clk);
-        wait(dut.lb_resp == 1'b1);
-        @(negedge clk);
-        wait(dut.lb_resp == 1'b1);
-        @(negedge clk);
-        wait(dut.lb_resp == 1'b1);
-        @(negedge clk);
-        show_queue();
-        @(negedge clk);
-        show_queue();
+        // @(negedge clk);
+        // wait(dut.lb_resp == 1'b1);
+        // @(negedge clk);
+        // wait(dut.lb_resp == 1'b1);
+        // @(negedge clk);
+        // wait(dut.lb_resp == 1'b1);
+        // @(negedge clk);
+        // wait(dut.lb_resp == 1'b1);
+        // @(negedge clk);
+        // show_queue();
+        // @(negedge clk);
+        // show_queue();
+
+        // DEMO //
+        // push_n_times(2); // fill queue once
+        // push_n_times(15); // fill queue rest
+        backpressure(); // apply backpressure
+
         $finish;
     end
 

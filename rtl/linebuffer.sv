@@ -39,11 +39,9 @@ module linebuffer (
         end
         else if(idle && fetch && !hit) begin
             inst_cache_rmask <= 4'b1111;
-            $display("req address from linebuffer: %h", inst_cache_addr);
             idle <= 1'b0;
         end
         else if(!idle && inst_cache_resp) begin
-            $display("cache response");
             base_pc <= {pc_req[31:5], 5'b0};
             lb_data <= inst_cache_rdata;
             valid_inst <= 1'b1;
