@@ -11,9 +11,9 @@ module linebuffer (
 
     // signals to cache
     input  logic [255:0] inst_cache_rdata,
-    input  logic        inst_cache_resp,
-    output logic [31:0] inst_cache_addr,
-    output logic [3:0]  inst_cache_rmask
+    input  logic         inst_cache_resp,
+    output logic [31:0]  inst_cache_addr,
+    output logic [3:0]   inst_cache_rmask
 );
 
     // REQUIRES pc_req TO BE CONSTANT UNTIL lb_resp //
@@ -35,17 +35,20 @@ module linebuffer (
             lb_data <= '0;
             valid_inst <= 1'b0;
             idle <= 1'b1;
+            inst_cache_rmask <= '0;
         end
         else if(idle && fetch && !hit) begin
-            // if we miss in linebuffer, change state to not idle 
+            inst_cache_rmask <= 4'b1111;
+            $display("req address from linebuffer: %h", inst_cache_addr);
             idle <= 1'b0;
         end
         else if(!idle && inst_cache_resp) begin
-            // cache response, update linebuffer data 
+            $display("cache response");
             base_pc <= {pc_req[31:5], 5'b0};
             lb_data <= inst_cache_rdata;
             valid_inst <= 1'b1;
             idle <= 1'b1;
+            inst_cache_rmask <= '0;
         end
     end
 
@@ -61,24 +64,9 @@ module linebuffer (
         // we output the instruction specified by cacheline offset 
         inst_out = lb_data[32*pc_req[4:2] +: 32];
 
-        // default values
-        ////////////
-        //inst_cache_addr = '0;
-        ////////////
         inst_cache_addr = {pc_req[31:5], 5'b00000};
-        inst_cache_rmask = 4'b0000;
 
-        // miss in the linebuffer, need to fetch from cache (256 bit - 5 byte - aligned)
-        // if(idle && fetch && !hit) begin
-        //     inst_cache_addr = {pc_req[31:5], 5'b00000};
-        //     inst_cache_rmask = 4'b1111;
-
-
-        // 開始 miss 或正在等待 cache 時，持續維持請求
-        if ((idle && fetch && !hit) || !idle) begin
-            inst_cache_rmask = 4'b1111;
-        end
-        // end
+       
     end
 
 endmodule : linebuffer

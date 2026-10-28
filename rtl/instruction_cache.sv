@@ -187,54 +187,39 @@ module instruction_cache (
     generate for (genvar i = 0; i < 4; i++) begin : arrays
         mp_cache_data_array data_array (
             .clk0       (clk),
-            //.csb0       (~(state != IDLE | way_we[i])), 
-            .csb0 (~((state != IDLE) || (|ufp_rmask) || (|ufp_wmask) || way_we[i])),
+            .csb0       (~(state != IDLE | way_we[i])), 
             .web0       (~way_we[i]),
 
             // when in ALLOCATE_FINAL that means all 256 bits are being written, data comes from dram
             // else it comes from the cpu, then we use wmask
             .wmask0     ((state == ALLOCATE_FINAL) ? '1 : data_wmask),
-            //.addr0      (index),
-            .addr0 ((state == IDLE) ? index : req_index),
-            ///////// ///////////
+            .addr0      (index),
             .din0       ((state == ALLOCATE_FINAL) ? dfp_rdata : {8{req_wdata}}), // copy it 8 times and wmask select
             .dout0      (data_dout[i])
         );
         mp_cache_tag_array tag_array (
             .clk0       (clk),
-           // .csb0       (~(state != IDLE | way_we[i])),
-            .csb0 (~((state != IDLE) || (|ufp_rmask) || (|ufp_wmask) || way_we[i])),
-//////////////////////////
+            .csb0       (~(state != IDLE | way_we[i])),
             .web0       (~way_we[i]),
-            //.addr0      (index),
-            .addr0 ((state == IDLE) ? index : req_index),
-            ///////////////////////////
+            .addr0      (index),
             .din0       (req_tag),
             .dout0      (tag_dout[i])   
         );
         sp_ff_array dirty_array (
             .clk0       (clk),
             .rst0       (rst),
-            ////////////////////
-           // .csb0       (~(state != IDLE | way_we[i])),
-            .csb0 (~((state != IDLE) || (|ufp_rmask) || (|ufp_wmask) || way_we[i])),
+            .csb0       (~(state != IDLE | way_we[i])),
             .web0       (~way_we[i]),
-            //.addr0      (index),
-            .addr0 ((state == IDLE) ? index : req_index),
-            ///////////////
+            .addr0      (index),
             .din0       (state == HIT), // write hit dirties the line, fill leaves it clean
             .dout0      (dirty_dout[i])
         );
         sp_ff_array valid_array (
             .clk0       (clk),
             .rst0       (rst),
-            ////////////////////
-           // .csb0       (~(state != IDLE | way_we[i])),
-            .csb0 (~((state != IDLE) || (|ufp_rmask) || (|ufp_wmask) || way_we[i])),
+            .csb0       (~(state != IDLE | way_we[i])),
             .web0       (~way_we[i]),
-            //.addr0      (index),
-            .addr0 ((state == IDLE) ? index : req_index),
-            //////////////////////
+            .addr0      (index),
             .din0       (1'b1),
             .dout0      (valid_dout[i])
         );
@@ -245,17 +230,9 @@ module instruction_cache (
     ) lru_array (
         .clk0       (clk),
         .rst0       (rst),
-        ////////////////
-        //.csb0       (~(state != IDLE | lru_we)),
-        .csb0 (~((state != IDLE) || (|ufp_rmask) || (|ufp_wmask) || lru_we)),
-        ///////////////
+        .csb0       (~(state != IDLE | lru_we)),
         .web0       (~lru_we),
-
-        ////////////
-        //.addr0      (index),
-        .addr0 ((state == IDLE) ? index : req_index),
-        ////////////
-
+        .addr0      (index),
         .din0       (lru_next),
         .dout0      (lru_dout)
     );

@@ -18,43 +18,59 @@
 
 
 // OK let's write some real testbenches
-`define DATA_WIDTH 32
-`define DATA_DEPTH 16
-`define ADDR_WIDTH 3
 
 
 logic flush;
 logic push;
-logic [`DATA_WIDTH-1:0] din;
-logic full;
+logic [31:0] din;
+logic full, diff_full;
 logic pop;
-logic [`DATA_WIDTH-1:0] dout;
-logic empty;
+logic [31:0] dout;
+logic empty, diff_empty;
+
+logic [15:0] diff_din, diff_dout;
 
 queue_rewrite dut (
     .*
 );
 
+queue_rewrite #(
+    .DATA_WIDTH(16),
+    .QUEUE_DEPTH(8),
+    .ADDR_WIDTH(3)
+) diff_para (
+    // .clk(clk),
+    // .rst(rst),
+    // .flush(flush),
+    // .push(push),
+    .full(diff_full),
+    // .pop(pop),
+    // .dout(dout),
+    .empty(diff_empty),
+    .din(diff_din),
+    .dout(diff_dout),
+    .*
+);
+
 task automatic show_queue();
     $display("DISPLAY QUEUE:");
-    $display("0: %h", dut.mem[0]);
-    $display("1: %h", dut.mem[1]);
-    $display("2: %h", dut.mem[2]);
-    $display("3: %h", dut.mem[3]);
-    $display("4: %h", dut.mem[4]);
-    $display("5: %h", dut.mem[5]);
-    $display("6: %h", dut.mem[6]);
-    $display("7: %h", dut.mem[7]);
-    $display("8: %h", dut.mem[8]);
-    $display("9: %h", dut.mem[9]);
-    $display("10: %h", dut.mem[10]);
-    $display("11: %h", dut.mem[11]);
-    $display("12: %h", dut.mem[12]);
-    $display("13: %h", dut.mem[13]);
-    $display("14: %h", dut.mem[14]);
-    $display("15: %h", dut.mem[15]);
+
+    for (int i = 0; i < dut.QUEUE_DEPTH; i++) begin
+        $display("%0d: %h", i, dut.mem[i]);
+    end
     $display("read pointer: %h", dut.read_ptr);
     $display("write pointer: %h", dut.write_ptr);
+
+endtask
+
+task automatic show_queue_diff();
+    $display("DISPLAY QUEUE:");
+
+    for (int i = 0; i < diff_para.QUEUE_DEPTH; i++) begin
+        $display("%0d: %h", i, diff_para.mem[i]);
+    end
+    $display("read pointer: %h", diff_para.read_ptr);
+    $display("write pointer: %h", diff_para.write_ptr);
 
 endtask
 
@@ -175,7 +191,25 @@ task automatic push_and_pop();
 
     $display("[push and pop] dout value: %h", dout);
 
+endtask
 
+task automatic different_parameters();
+    flush = 1;
+    @(negedge clk);
+    flush = 0;
+    diff_din = 16'h1111;
+    @(negedge clk);
+    push = 1'b1;
+    @(negedge clk);
+    push = 1'b0;
+    diff_din = 16'h2222;
+    @(negedge clk);
+    push = 1'b1;
+    @(negedge clk);
+    push = 1'b0;
+
+    show_queue_diff();
+    
 endtask
 
 
@@ -245,6 +279,13 @@ initial begin
     // $display("[full push and pop] the last value: %h", dut.mem[0]);
 
     ////////////////////////
+
+    $display("%c[1;34m-------------- QUEUE W DIFFERENT PARAMETERES ------------- %c[0m", 27, 27);
+
+
+    different_parameters();
+
+    if (diff_para.mem[0] == 16'h1111) $display("%c[1;32m[DIFF PARAMETERS] PASSED: QUEUE W DIFFERENT PARAMETERS%c[0m", 27, 27);
 
     
     $finish;
