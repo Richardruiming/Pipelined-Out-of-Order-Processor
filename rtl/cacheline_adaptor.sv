@@ -28,14 +28,20 @@ module cacheline_adaptor (
         unique case (state) 
             IDLE: begin 
                 if (dram_read) begin 
+                    $display("[adaptor] dram read asserted");
                     state_next = FIRST; 
                 end else begin 
                     state_next = IDLE; 
                 end
             end 
 
-            FIRST:  if (dram_rvalid) state_next = SECOND; 
-            SECOND: if (dram_rvalid) state_next = THIRD; 
+            FIRST: begin
+                  if (dram_rvalid) state_next = SECOND; 
+            end
+            SECOND: begin
+                $display("[adaptor] SECOND STATE");
+                 if (dram_rvalid) state_next = THIRD; 
+            end
             THIRD:  if (dram_rvalid) state_next = FOURTH; 
             FOURTH: if (dram_rvalid) state_next = DONE;
 
@@ -59,7 +65,12 @@ module cacheline_adaptor (
             case (state)
                 IDLE:   adaptor_rdata <= adaptor_rdata; // not sure about this line, 
                                                         // if anything goes wrong is prob because adaptor latches the previous value
-                FIRST:  if (dram_rvalid) adaptor_rdata[63:0]    <= dram_rdata;
+                FIRST: begin
+                    if (dram_rvalid) begin
+                        $display("[adaptor] FIRST STATE, dram data = %h", dram_rdata);
+                        adaptor_rdata[63:0]    <= dram_rdata;
+                    end
+                end
                 SECOND: if (dram_rvalid) adaptor_rdata[127:64]  <= dram_rdata;
                 THIRD:  if (dram_rvalid) adaptor_rdata[191:128] <= dram_rdata;
                 FOURTH: if (dram_rvalid) adaptor_rdata[255:192] <= dram_rdata;

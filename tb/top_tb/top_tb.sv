@@ -1,5 +1,4 @@
-    
-    dram_if dram(.clk(clk), .rst(rst));
+dram_if dram(.clk(clk), .rst(rst));
     mon_itf #(.CHANNELS(`RVFI_CHANNELS)) mon_itf(.clk(clk), .rst(rst));
     monitor #(.CHANNELS(`RVFI_CHANNELS)) monitor(.mon_itf(mon_itf));
 
@@ -56,12 +55,14 @@
         dut.inst_cache_rmask = 4'b0000;
     endtask
 
-    initial begin
-        dut.inst_cache_addr  = '0;
-        dut.inst_cache_rmask = 4'b0000;
+    // remember to comment out linebuffer and queue for this test
+    task automatic test_downstream();
+
+        // dut.inst_cache_addr  = '0;
+        // dut.inst_cache_rmask = 4'b0000;
+
         wait (rst == 1'b0);
         
-
         icache_read(32'hAAAAA000, first_read, first_cycles);
 
         if (first_read === 1'bx || first_read == '0)
@@ -78,6 +79,42 @@
                    second_cycles, first_cycles);
 
         $display("%c[1;32m[ICACHE TEST] PASS: hit matches miss, rdata = %h%c[0m", 27, second_read, 27);
+
+    endtask
+    
+    task automatic downstream_and_linebuffer();
+
+        int cycles = 0;
+
+        rst = 1'b1;
+        @(negedge clk);
+        rst = 1'b0;
+        @(negedge clk);
+
+        dut.fetch = 1'b1;
+        @(negedge clk);
+        dut.fetch = 1'b0;
+        @(negedge clk);
+
+        @(negedge clk);
+        while (!dram.rvalid && cycles < 1000) begin
+            @(negedge clk);
+            cycles++;
+        end
+        if (cycles >= 1000) begin
+            $fatal(0, "[LB TEST] TIMEOUT waiting for lb_resp");
+        end
+
+        $display("[LB TEST] fetched value = %h", dut.fetched_inst);
+
+    endtask
+
+    initial begin
+
+        wait (rst == 1'b0);
+        
+        downstream_and_linebuffer();
+
         $finish;
     end
 

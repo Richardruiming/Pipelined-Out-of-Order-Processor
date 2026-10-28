@@ -68,21 +68,21 @@ module cpu
     );
 
     // linebuffer sits IN BETWEEN cpu and cache 
-    // linebuffer linebuffer(
-    //     .clk(clk),
-    //     .rst(rst),
+    linebuffer linebuffer(
+        .clk(clk),
+        .rst(rst),
 
-    //     .flush(flush),
-    //     .fetch(fetch),
-    //     .pc_req(fetch_pc), // pc (instruction addr)
-    //     .inst_out(fetched_inst), // fetched inst.
-    //     .lb_resp(lb_resp),
+        .flush(flush),
+        .fetch(fetch),
+        .pc_req(fetch_pc), // pc (instruction addr)
+        .inst_out(fetched_inst), // fetched inst.
+        .lb_resp(lb_resp),
         
-    //     .inst_cache_rdata(instruction_cache_rdata),  // talk to cache 
-    //     .inst_cache_resp(instruction_cache_resp),
-    //     .inst_cache_addr(inst_cache_addr),
-    //     .inst_cache_rmask(inst_cache_rmask)
-    // );
+        .inst_cache_rdata(instruction_cache_rdata),  // talk to cache 
+        .inst_cache_resp(instruction_cache_resp),
+        .inst_cache_addr(inst_cache_addr),
+        .inst_cache_rmask(inst_cache_rmask)
+    );
 
     // queue inst_queue(
     //     .clk(clk),
@@ -97,7 +97,10 @@ module cpu
     //     .empty(inst_queue_empty)
     // );
 
-    assign fetch = !rst && !flush && !inst_queue_full;
+    // assign fetch = !rst && !flush && !inst_queue_full;
+    
+    // ONLY FOR TEST //
+    logic [31:0] fetch;
     assign inst_queue_push = lb_resp && fetch; // only push if we have a new inst. and queue is not full
 
     // if reset, set pc to default
