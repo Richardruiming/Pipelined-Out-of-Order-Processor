@@ -1,0 +1,11 @@
+For checkpoint 1, our team completed the three necessary modules. First, Richard worked on
+the cacheline adaptor. With it, we were able to serialze the bursted data from DRAM. Becuase
+of this new memory model, we will use two different cache designs for instruction and data 
+memory. Instruction cache will output 256 bit lines, while the data cache will output its normal 
+32 bit output. Cooper implemented the linebuffer, which works as essentially a one-cacheline cache.
+It sits in between the CPU fetch module and the cache, and any instruction memory read request 
+goes through the linebuffer first. Mia completed the parametrizable queue, which takes in instructions,
+and will fill up and apply backpressure. We hooked the CPU up so instructions are only fetched after
+we push to the queue. This ensures we only fetch instructions when necessary. For our block diagram,
+we worked on it as a team. We decided that we will have an ERR-style processor, and we will also 
+combine the physical and architectural register files. 
