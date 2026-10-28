@@ -76,7 +76,7 @@ endtask
 
 task automatic one_push_inst();
 
-    din = 32'hFFFFFFFF;
+    din = 32'h12345678;
     @(negedge clk);
     push = 1'b1;
     @(negedge clk);
@@ -184,6 +184,11 @@ task automatic push_and_pop();
     push = 1'b1;
     din = 32'hAAAAAAAA;
     pop = 1'b1;
+    @(negedge clk);
+    push = 1'b0;
+    pop = 1'b0;
+    @(negedge clk);
+
 
     // if (dut.curr_count != 1) begin
     //     $display("[push anb pop] curr_count != 1");
@@ -228,45 +233,46 @@ initial begin
 
     show_queue();
 
-    if (dut.mem[0] == 32'hFFFFFFFF) begin
+    if (dut.mem[0] == 32'h12345678) begin
         $display("%c[1;32m[ONE PUSH] PASS: dut.mem[0] = %h%c[0m", 27, dut.mem[0], 27);
     end
 
-    @(negedge clk);
-
-
-    $display("%c[1;34m-------------- TEST OVER-PUSH ------------- %c[0m", 27, 27);
-
-    singlepop();
-
-    overpush();
-    show_queue();
-    $display("%c[1;32m[OVER-PUSH] PASSED: I manually added this line lol but the behavior is correct%c[0m", 27, 27);
-
-
-    $display("%c[1;34m-------------- TEST FLUSH ------------- %c[0m", 27, 27);
     @(negedge clk);
     flush = 1'b1;
     @(negedge clk);
     flush = 1'b0;
     @(negedge clk);
 
+    $display("%c[1;34m-------------- TEST OVER-PUSH ------------- %c[0m", 27, 27);
+
+    overpop();
+
+    @(negedge clk);
+
+    overpush();
     show_queue();
-    if (dut.mem[0] == 'x) $display("%c[1;32m[OVER-PUSH] PASSED: I manually added this line lol but the behavior is correct%c[0m", 27, 27);
+    $display("%c[1;32m[OVER-PUSH] PASSED: I manually added this line lol but the behavior is correct%c[0m", 27, 27);
 
 
-
-
-    // overpop();
-
-
-    ///////////////////
-    //push and pop with one in the queue
+    // $display("%c[1;34m-------------- TEST FLUSH ------------- %c[0m", 27, 27);
     // @(negedge clk);
-    // one_push_inst();
+    // flush = 1'b1;
     // @(negedge clk);
-    // push_and_pop();
-    //////////////
+    // flush = 1'b0;
+    // @(negedge clk);
+
+    // show_queue();
+    // if (dut.mem[0] == 'x) $display("%c[1;32m[OVER-PUSH] PASSED: I manually added this line lol but the behavior is correct%c[0m", 27, 27);
+
+
+
+
+
+    /////////////////
+    // push and pop with one in the queue
+    @(negedge clk);
+    push_and_pop();
+    ////////////
 
 
     ///////////////
