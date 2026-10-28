@@ -28,7 +28,7 @@ module cacheline_adaptor (
         unique case (state) 
             IDLE: begin 
                 if (dram_read) begin 
-                    $display("[adaptor] dram read asserted");
+                    // $display("[adaptor] dram read asserted");
                     state_next = FIRST; 
                 end else begin 
                     state_next = IDLE; 
@@ -37,17 +37,24 @@ module cacheline_adaptor (
 
             FIRST: begin
                   if (dram_rvalid) state_next = SECOND; 
+                //   $display("[adaptor] FIRST STATE");
             end
             SECOND: begin
-                $display("[adaptor] SECOND STATE");
+                // $display("[adaptor] SECOND STATE");
                  if (dram_rvalid) state_next = THIRD; 
             end
-            THIRD:  if (dram_rvalid) state_next = FOURTH; 
-            FOURTH: if (dram_rvalid) state_next = DONE;
-
+            THIRD: begin 
+                if (dram_rvalid) state_next = FOURTH; 
+                // $display("[adaptor] THIRD STATE");
+            end
+            FOURTH: begin 
+                if (dram_rvalid) state_next = DONE;
+                // $display("[adaptor] FOURTH STATE");
+            end 
             DONE: begin
                 state_next = IDLE;
                 adaptor_resp = 1'b1;
+                // $display("[adaptor] DONE State");
             end
             default: state_next = IDLE;
         endcase 

@@ -30,6 +30,7 @@ module queue_rewrite #(
             write_ptr <= '0;
             read_ptr <= '0;
             curr_count <= '0;
+            mem <= '{default: 'x};
         end else begin
             if (do_push) begin
                 mem[write_ptr] <= din;

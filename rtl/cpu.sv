@@ -84,23 +84,23 @@ module cpu
         .inst_cache_rmask(inst_cache_rmask)
     );
 
-    // queue inst_queue(
-    //     .clk(clk),
-    //     .rst(rst),
-    //     .flush(flush),
-    //     .push(lb_resp),
-    //     .din(fetched_inst),
+    queue inst_queue(
+        .clk(clk),
+        .rst(rst),
+        .flush(flush),
+        .push(lb_resp),
+        .din(fetched_inst),
 
-    //     .full(inst_queue_full),
-    //     .pop(inst_queue_pop),
-    //     .dout(inst_queue_dout),
-    //     .empty(inst_queue_empty)
-    // );
+        .full(inst_queue_full),
+        .pop(inst_queue_pop),
+        .dout(inst_queue_dout),
+        .empty(inst_queue_empty)
+    );
 
-    // assign fetch = !rst && !flush && !inst_queue_full;
+    assign fetch = !rst && !flush && !inst_queue_full;
     
     // ONLY FOR TEST //
-    logic [31:0] fetch;
+    // logic [31:0] fetch;
     assign inst_queue_push = lb_resp && fetch; // only push if we have a new inst. and queue is not full
 
     // if reset, set pc to default
