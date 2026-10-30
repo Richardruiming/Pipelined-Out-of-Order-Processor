@@ -33,6 +33,19 @@ module cpu
     logic [31:0]      inst_queue_dout;
     logic             inst_queue_empty;
     logic             imem_pending; // 1 if we have a pending fetch, 0 else 
+    logic   [31:0]    rd_v;
+    logic   [4:0]     rs1_s, rs2_s, rd_s;
+    logic   [31:0]    rs1_v, rs2_;
+    logic             regf_we;
+    logic             branch_taken;
+    logic             stall;
+
+    instr_pkg          decode_pkg;
+
+
+    assign branch_taken = 1'b0; // only for now
+    assign stall = 1'b0; // only for now
+    assign inst_queue_pop = !inst_queue_empty && !stall; 
 
     cacheline_adaptor adaptor(
         .clk(clk),
@@ -101,13 +114,37 @@ module cpu
         .empty(inst_queue_empty)
     );
 
+    regfile register_file (
+        .clk     (clk),
+        .rst     (rst),
+
+        .rs1_s   (rs1_s),
+        .rs2_s   (rs2_s),
+        .rs1_v   (rs1_v),
+        .rs2_v   (rs2_v),
+
+        .rd_s    (rd_s),
+        .rd_v    (rd_v),
+        .regf_we (regf_we)
+    );
+
+    decode decode_stage (
+        .clk   (clk),
+        .rst   (rst),
+        .rs1_v (rs1_v),
+        .rs2_v (rs2_v),
+        .rs1_s (rs1_s),
+        .rs2_s (rs2_s),
+        .decode_pkg(decode_pkg),
+        .stall(stall),
+        .flush(branch_taken),
+        .fwd_pkg(decode_pkg_fwd_raw)
+    );
+
+
     assign fetch = !rst && !flush && !inst_queue_full;
-    
-    // ONLY FOR TEST //
-    // logic [31:0] fetch;
     assign inst_queue_pop = 1'b0;
-   
-    assign inst_queue_push = lb_resp && fetch; // only push if we have a new inst. and queue is not full
+    assign inst_queue_push = lb_resp && fetch; // only push if we have a new inst. and queue is not full 
 
     // if reset, set pc to default
     // else, for now, if we push into queue, get next inst.
