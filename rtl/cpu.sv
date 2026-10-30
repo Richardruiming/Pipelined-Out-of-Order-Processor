@@ -98,7 +98,7 @@ module cpu
     );
 
     queue_rewrite #(
-        .DATA_WIDTH(32),
+        .DATA_WIDTH(64), // first 32 bits are the pc and next 32 bits are the instruction
         .QUEUE_DEPTH(16),
         .ADDR_WIDTH(4)
     ) inst_queue(
@@ -106,7 +106,7 @@ module cpu
         .rst(rst),
         .flush(flush),
         .push(inst_queue_push),
-        .din(fetched_inst),
+        .din({fetch_pc, fetched_inst}),
 
         .full(inst_queue_full),
         .pop(inst_queue_pop),
@@ -136,6 +136,7 @@ module cpu
         .rs1_s (rs1_s),
         .rs2_s (rs2_s),
         .decode_pkg(decode_pkg),
+        .instr_queue_dout(inst_queue_dout),
         .stall(stall),
         .flush(branch_taken),
         .fwd_pkg(decode_pkg_fwd_raw)
