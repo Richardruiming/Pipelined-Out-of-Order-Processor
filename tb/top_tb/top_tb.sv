@@ -59,7 +59,8 @@ dram_if dram(.clk(clk), .rst(rst));
     task automatic show_queue(input int depth = 9);
         $display("DISPLAY QUEUE:");
         for (int i = 0; i < dut.inst_queue.QUEUE_DEPTH; i++) begin
-            $display("%0d: %h", i, dut.inst_queue.mem[i]);
+            // $display("%0d: %h", i, dut.inst_queue.mem[i]);
+            $display("queue entry %d: order = %d , pc = %h, inst = %h", i, dut.inst_queue.mem[i][71:64], dut.inst_queue.mem[i][63:32], dut.inst_queue.mem[i][31:0]);
         end
         // $display("read pointer: %b", dut.inst_queue.read_ptr);
         // $display("write pointer: %b", dut.inst_queue.write_ptr);

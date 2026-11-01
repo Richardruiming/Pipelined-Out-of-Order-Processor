@@ -6,7 +6,7 @@ module decode
     input logic         stall,
     input logic         flush,
     input   instr_pkg     fwd_pkg,
-    input logic [63:0]  instr_queue_dout,
+    input logic [71:0]  instr_queue_dout,
     input logic [31:0]  rs1_v,
     input logic [31:0]  rs2_v,
 
@@ -18,7 +18,6 @@ module decode
 
     logic [31:0] pc;
     logic [31:0] instr;
-    logic [63:0] order;
     logic [2:0]  funct3;
     logic [6:0]  funct7;
     logic [6:0]  opcode;
@@ -44,15 +43,13 @@ module decode
 
     instr_pkg decode_pkg_next;
 
-    assign pc    = instr_queue_dout[31:0];
-    assign order = fetch_pkg.order;
+    assign pc    = instr_queue_dout[63:32];
 
     always_comb begin
         decode_pkg_next = '0;
         decode_pkg_next.instr  = instr;
         decode_pkg_next.pc     = pc;
-        decode_pkg_next.order  = order;
-        decode_pkg_next.valid  = fetch_pkg.valid;
+        decode_pkg_next.order  = instr_queue_dout[71:64];
         decode_pkg_next.rs1_s  = rs1_s;
         decode_pkg_next.rs2_s  = rs2_s;
         decode_pkg_next.rs1_v  = rs1_v;

@@ -1,5 +1,5 @@
 module cpu
-
+import rv32i_types::*;
 (
     input   logic               clk,
     input   logic               rst,
@@ -27,25 +27,27 @@ module cpu
     logic             lb_resp;
     logic             flush;
     logic             inst_queue_push;
-    logic [31:0]      inst_queue_din;
+    // logic [31:0]      inst_queue_din;
     logic             inst_queue_full;
     logic             inst_queue_pop;
-    logic [31:0]      inst_queue_dout;
+    logic [71:0]      inst_queue_dout;
     logic             inst_queue_empty;
     logic             imem_pending; // 1 if we have a pending fetch, 0 else 
     logic   [31:0]    rd_v;
     logic   [4:0]     rs1_s, rs2_s, rd_s;
-    logic   [31:0]    rs1_v, rs2_;
+    logic   [31:0]    rs1_v, rs2_v;
     logic             regf_we;
     logic             branch_taken;
     logic             stall;
+    logic   [7:0]    order; // I think 8 bits are enough? 2^8 is 256 instructions in the pipeline
 
     instr_pkg          decode_pkg;
+    instr_pkg          decode_pkg_fwd_raw;
 
 
     assign branch_taken = 1'b0; // only for now
     assign stall = 1'b0; // only for now
-    assign inst_queue_pop = !inst_queue_empty && !stall; 
+    // assign inst_queue_pop = !inst_queue_empty && !stall; 
 
     cacheline_adaptor adaptor(
         .clk(clk),
@@ -74,9 +76,9 @@ module cpu
         .dfp_read(dram_read),                  // ok this is kinda tricky, data go from dram to the cacheline adaptor, then to the instruction cache
                                                // but the address goes straight from the instruction cache to the dram
                                                
-        .dfp_write('0),                        // again I don't think the instruction cache will ever write to memory
+        .dfp_write(),                          // this is an output port
         .dfp_rdata(unserialized_data),         // cacheline adaptor output
-        .dfp_wdata('0),                        // I don't think the instruction cache will ever write to memory
+        .dfp_wdata(),                          // output port too
         .dfp_resp(cacheline_adaptor_resp)
     );
 
@@ -98,7 +100,7 @@ module cpu
     );
 
     queue_rewrite #(
-        .DATA_WIDTH(64), // first 32 bits are the pc and next 32 bits are the instruction
+        .DATA_WIDTH(72), // first 8 bits is the order, then 32 bits are the pc and the last 32 bits are the instruction
         .QUEUE_DEPTH(16),
         .ADDR_WIDTH(4)
     ) inst_queue(
@@ -106,7 +108,7 @@ module cpu
         .rst(rst),
         .flush(flush),
         .push(inst_queue_push),
-        .din({fetch_pc, fetched_inst}),
+        .din({order, fetch_pc, fetched_inst}),
 
         .full(inst_queue_full),
         .pop(inst_queue_pop),
@@ -154,10 +156,12 @@ module cpu
             fetch_pc <= 32'hAAAAA000;
             imem_pending <= 1'b0;
             flush <= 1'b0;
+            order <= '0;
         end
         else begin
             if(inst_queue_push) begin
                 fetch_pc <= fetch_pc + 4;
+                order <= order + 8'd1;
             end
         end
     end
