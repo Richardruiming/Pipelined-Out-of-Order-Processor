@@ -15,6 +15,10 @@ module decode
     output logic [4:0]  rs1_s,
     output logic [4:0]  rs2_s
 );
+    logic [40:0] PAT [4:0]; // Our Physical Alias Table 
+                           // 1 valid bit, 1 bit renamed/not, 7 bits paddr, 32 bits value. 41 bits in total
+
+    logic [32:0] PRF [0:7];
 
     logic [31:0] pc;
     logic [31:0] instr;
@@ -258,7 +262,6 @@ module decode
         end
         else if (!stall) begin
             decode_pkg <= flush ? '0 : decode_pkg_next;
-            // $display("decode: pc: %h, opcode: %b", pc, opcode); 
         end
         else begin
             decode_pkg.a     <= fwd_pkg.a;
