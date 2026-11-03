@@ -9,3 +9,6 @@ and will fill up and apply backpressure. We hooked the CPU up so instructions ar
 we push to the queue. This ensures we only fetch instructions when necessary. For our block diagram,
 we worked on it as a team. We decided that we will have an ERR-style processor, and we will also 
 combine the physical and architectural register files. 
+
+
+we make rename a separate stage in the pipeline

@@ -276,7 +276,7 @@ dram_if dram(.clk(clk), .rst(rst));
         // DEMO //
         // push_n_times(2); // fill queue once
         // push_n_times(15); // fill queue rest
-        backpressure(); // apply backpressure
+        // backpressure(); // apply backpressure
 
         $finish;
     end

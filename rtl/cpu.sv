@@ -41,6 +41,9 @@ import rv32i_types::*;
     logic             branch_taken;
     logic             stall;
     logic   [7:0]    order; // I think 8 bits are enough? 2^8 is 256 instructions in the pipeline
+    logic             read_free, write_free;
+    logic   [5:0]     free_reg, write_reg;
+    logic             free_list_empty;
 
     instr_pkg          decode_pkg;
 
@@ -48,8 +51,30 @@ import rv32i_types::*;
     assign branch_taken = 1'b0; // only for now
     assign stall = 1'b0; // only for now
     // assign inst_queue_pop = !inst_queue_empty && !stall; 
+    assign inst_queue_pop = 1'b0;
 
     assign inst_queue_valid = !inst_queue_empty;
+
+    free_list available_rename (
+        .*,
+        .empty(free_list_empty)
+    );
+
+    // queue_rewrite #(
+    //     .DATA_WIDTH(6),
+    //     .QUEUE_DEPTH(64),
+    //     .ADD_WIDTH(6)
+    // ) free_list_queue (
+    //     .clk(clk),
+    //     .flush(flush),
+    //     .rst(rst),
+    //     .push(write_free),
+    //     .pop(read_free),
+    //     .din(write_reg),
+    //     .dout(free_reg),
+    //     .empty(free_list_empty),
+    //     .full()
+    // );
 
     cacheline_adaptor adaptor(
         .clk(clk),
@@ -144,7 +169,6 @@ import rv32i_types::*;
         .instr_valid(inst_queue_valid)
     );
 
-
     assign fetch = !rst && !flush && !inst_queue_full;
     assign inst_queue_push = lb_resp && fetch; // only push if we have a new inst. and queue is not full 
 
@@ -156,6 +180,9 @@ import rv32i_types::*;
             imem_pending <= 1'b0;
             flush <= 1'b0;
             order <= '0;
+            // for (logic i = 0; i < 64; i++) begin
+            //     free_list_queue.mem[i] = i;
+            // end
         end
         else begin
             if(inst_queue_push) begin
@@ -168,3 +195,12 @@ import rv32i_types::*;
 
 
 endmodule : cpu
+
+
+
+  // task automatic free_list();
+    //     for (int i = 0; i < 64; i++) begin
+    //         $display("freelist queue entry %d: %d", i, dut.available_rename.mem[i]);
+    //     end
+
+    // endtask

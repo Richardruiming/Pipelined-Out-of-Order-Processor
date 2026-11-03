@@ -1,4 +1,6 @@
-module rob (
+module rob 
+import rv32i_types::*;
+(
     input  logic clk,
     input  logic rst,
     input  logic flush,
