@@ -16,8 +16,8 @@ module free_list (
     logic [5:0] write_ptr, read_ptr;
     logic [6:0] curr_count; // one extra bit so it can represent QUEUE_DEPTH (full)
     logic push, do_pop;
-
-    assign empty = (curr_count == 0);
+    assign empty = '0;
+    // assign empty = (curr_count == 0);
     assign do_pop = read_free && !empty;
     assign free_reg = empty ? '0 : mem[read_ptr];
     assign push = write_free;
@@ -26,9 +26,9 @@ module free_list (
         if (rst || flush) begin
 
             // read at head, start writing after 31 
-            write_ptr <= 6'd32;
+            write_ptr <= 6'd63;
             read_ptr <= '0;
-            curr_count <= 7'd32;
+            curr_count <= 7'd64;
             
             // initialize the free list to registers 0-63
             for (logic [6:0] i = 7'd0; i < 7'd64; i++) begin
@@ -36,6 +36,7 @@ module free_list (
             end
 
         end else begin
+            read_ptr <= read_ptr;
             if (push) begin
                 mem[write_ptr] <= write_reg;
                 write_ptr <= write_ptr + 1'b1; // this should wrap around by itself due to overflow
@@ -50,7 +51,9 @@ module free_list (
                 2'b01: begin 
                     curr_count <= curr_count - 1'b1;
                 end
-                default: curr_count <= curr_count; // if both push and pop, or no-push-no-pop, count doesn't change
+                default: begin 
+                    curr_count <= curr_count; // if both push and pop, or no-push-no-pop, count doesn't change
+                end
             endcase
         end
     end
