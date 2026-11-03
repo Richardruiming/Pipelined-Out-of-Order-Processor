@@ -176,9 +176,9 @@ dram_if dram(.clk(clk), .rst(rst));
     endtask
 
     task automatic free_list();
-        for (int i = 0; i < 64; i++) begin
-            $display("freelist queue entry %d: %d", i, dut.available_rename.mem[i]);
-        end
+        // for (int i = 0; i < 64; i++) begin
+        //     $display("freelist queue entry %d: %d", i, dut.available_rename.mem[i]);
+        // end
 
         dut.read_free = 1'b1;
         @(negedge clk);
@@ -201,9 +201,9 @@ dram_if dram(.clk(clk), .rst(rst));
         dut.read_free = 1'b0;
         @(negedge clk);
 
-        for (int i = 0; i < 64; i++) begin
-            $display("freelist queue entry %d: %d", i, dut.available_rename.mem[i]);
-        end
+        // for (int i = 0; i < 64; i++) begin
+        //     $display("freelist queue entry %d: %d", i, dut.available_rename.mem[i]);
+        // end
         
 
 

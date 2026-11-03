@@ -44,12 +44,14 @@ import rv32i_types::*;
     logic             read_free, write_free;
     logic   [5:0]     free_reg, write_reg;
     logic             free_list_empty;
-
+    logic             rob_full, rob_empty, rob_pop, rob_wb;
+    logic   [3:0]     rob_tail_idx, wb_rob_idx;
+    
+    rob_entry          rob_din, rob_dout;
     instr_pkg          decode_pkg;
 
 
-    // free list not hooked up to rename/commit yet, tie off so xprop doesn't poison it
-    initial read_free = 1'b0; // tb drives this procedurally, so no assign
+    initial read_free = 1'b0; // temporary
     assign write_free = 1'b0;
     assign write_reg = '0;
 
@@ -60,26 +62,28 @@ import rv32i_types::*;
 
     assign inst_queue_valid = !inst_queue_empty;
 
+    rob rob (
+        .clk(clk),
+        .rst(rst),
+        .flush(flush),
+
+        .push(rob_push),
+        .din(rob_din),
+        .full(rob_full),
+        .pop(rob_pop),
+        .dout(rob_dout),
+        .empty(rob_empty),
+
+        .tail_idx(rob_tail_idx),
+        .wb(rob_wb),
+        .wb_rob_idx(wb_rob_idx)
+
+    );
+
     free_list available_rename (
         .*,
         .empty(free_list_empty)
     );
-
-    // queue_rewrite #(
-    //     .DATA_WIDTH(6),
-    //     .QUEUE_DEPTH(64),
-    //     .ADD_WIDTH(6)
-    // ) free_list_queue (
-    //     .clk(clk),
-    //     .flush(flush),
-    //     .rst(rst),
-    //     .push(write_free),
-    //     .pop(read_free),
-    //     .din(write_reg),
-    //     .dout(free_reg),
-    //     .empty(free_list_empty),
-    //     .full()
-    // );
 
     cacheline_adaptor adaptor(
         .clk(clk),
@@ -203,9 +207,3 @@ endmodule : cpu
 
 
 
-  // task automatic free_list();
-    //     for (int i = 0; i < 64; i++) begin
-    //         $display("freelist queue entry %d: %d", i, dut.available_rename.mem[i]);
-    //     end
-
-    // endtask
