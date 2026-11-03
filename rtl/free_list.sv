@@ -19,7 +19,7 @@ module free_list (
 
     assign empty = (curr_count == 0);
     assign do_pop = read_free && !empty;
-    assign dout = empty ? '0 : mem[read_ptr];
+    assign free_reg = empty ? '0 : mem[read_ptr];
     assign push = write_free;
 
     always_ff @(posedge clk) begin
@@ -31,8 +31,8 @@ module free_list (
             curr_count <= 7'd32;
             
             // initialize the free list to registers 0-63
-            for(logic i = 0; i < 64; i++) begin
-                mem[i] <= i;
+            for (logic [6:0] i = 7'd0; i < 7'd64; i++) begin
+                mem[i[5:0]] <= i[5:0];
             end
 
         end else begin

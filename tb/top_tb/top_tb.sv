@@ -66,82 +66,6 @@ dram_if dram(.clk(clk), .rst(rst));
         // $display("write pointer: %b", dut.inst_queue.write_ptr);
     endtask
 
-    task automatic run_longer();
-        @(negedge clk);
-        @(negedge clk);
-        @(negedge clk);
-        @(negedge clk);
-        @(negedge clk);
-        @(negedge clk);
-        @(negedge clk);
-        @(negedge clk);
-        @(negedge clk);
-        @(negedge clk);
-        @(negedge clk);
-        @(negedge clk);
-        @(negedge clk);
-        @(negedge clk);
-        @(negedge clk);
-        @(negedge clk);
-        @(negedge clk);
-        @(negedge clk);
-        @(negedge clk);
-        @(negedge clk);
-        @(negedge clk);
-        @(negedge clk);
-        @(negedge clk);
-        @(negedge clk);
-        @(negedge clk);
-        @(negedge clk);
-        @(negedge clk);
-        @(negedge clk);
-        @(negedge clk);
-        @(negedge clk);
-        @(negedge clk);
-        @(negedge clk);
-        @(negedge clk);
-        @(negedge clk);
-        @(negedge clk);
-        @(negedge clk);
-        @(negedge clk);
-        @(negedge clk);
-        @(negedge clk);
-        @(negedge clk);
-        @(negedge clk);
-        @(negedge clk);
-        @(negedge clk);
-        @(negedge clk);
-        @(negedge clk);
-        @(negedge clk);
-        @(negedge clk);
-        @(negedge clk);
-        @(negedge clk);
-        @(negedge clk);
-        @(negedge clk);
-        @(negedge clk);
-        @(negedge clk);
-        @(negedge clk);
-        @(negedge clk);
-        @(negedge clk);
-        @(negedge clk);
-        @(negedge clk);
-        @(negedge clk);
-        @(negedge clk);
-        @(negedge clk);
-        @(negedge clk);
-        @(negedge clk);
-        @(negedge clk);
-        @(negedge clk);
-        @(negedge clk);
-        @(negedge clk);
-        @(negedge clk);
-        @(negedge clk);
-        @(negedge clk);
-        @(negedge clk);
-
-
-    endtask
-
     // remember to comment out linebuffer and queue for this test
     // task automatic test_downstream();
 
@@ -217,7 +141,7 @@ dram_if dram(.clk(clk), .rst(rst));
         $display("icache state: %b",dut.icache.state);
 
 
-        run_longer();
+        repeat (66) @(negedge clk);
         $display("[LB TEST] linebuffer data = %h", dut.linebuffer.lb_data);
 
     endtask
@@ -251,6 +175,13 @@ dram_if dram(.clk(clk), .rst(rst));
 
     endtask
 
+    task automatic free_list();
+        for (int i = 0; i < 64; i++) begin
+            $display("freelist queue entry %d: %d", i, dut.available_rename.mem[i]);
+        end
+
+    endtask
+
     initial begin
 
         wait (rst == 1'b0);
@@ -277,6 +208,8 @@ dram_if dram(.clk(clk), .rst(rst));
         // push_n_times(2); // fill queue once
         // push_n_times(15); // fill queue rest
         // backpressure(); // apply backpressure
+        free_list();
+
 
         $finish;
     end
