@@ -19,7 +19,7 @@ module free_list (
     assign empty = '0;
     // assign empty = (curr_count == 0);
     assign do_pop = read_free && !empty;
-    assign free_reg = empty ? '0 : mem[read_ptr];
+    assign free_reg = mem[read_ptr];
     assign push = write_free;
 
     always_ff @(posedge clk) begin
@@ -37,6 +37,9 @@ module free_list (
 
         end else begin
             read_ptr <= read_ptr;
+            for (logic [6:0] i = 7'd0; i < 7'd64; i++) begin
+                mem[i[5:0]] <= mem[i[5:0]];
+            end
             if (push) begin
                 mem[write_ptr] <= write_reg;
                 write_ptr <= write_ptr + 1'b1; // this should wrap around by itself due to overflow

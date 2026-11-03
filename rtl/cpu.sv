@@ -48,6 +48,11 @@ import rv32i_types::*;
     instr_pkg          decode_pkg;
 
 
+    // free list not hooked up to rename/commit yet, tie off so xprop doesn't poison it
+    initial read_free = 1'b0; // tb drives this procedurally, so no assign
+    assign write_free = 1'b0;
+    assign write_reg = '0;
+
     assign branch_taken = 1'b0; // only for now
     assign stall = 1'b0; // only for now
     // assign inst_queue_pop = !inst_queue_empty && !stall; 
