@@ -5,20 +5,14 @@ module decode
     input logic         rst,
     input logic         stall,
     input logic         flush,
-    input   instr_pkg     fwd_pkg,
     input logic [71:0]  instr_queue_dout,
-    input logic [31:0]  rs1_v,
-    input logic [31:0]  rs2_v,
+    input logic         instr_valid,
 
     output  instr_pkg     decode_pkg,
 
     output logic [4:0]  rs1_s,
     output logic [4:0]  rs2_s
 );
-    logic [40:0] PAT [4:0]; // Our Physical Alias Table 
-                           // 1 valid bit, 1 bit renamed/not, 7 bits paddr, 32 bits value. 41 bits in total
-
-    logic [32:0] PRF [0:7];
 
     logic [31:0] pc;
     logic [31:0] instr;
@@ -52,12 +46,13 @@ module decode
     always_comb begin
         decode_pkg_next = '0;
         decode_pkg_next.instr  = instr;
+        decode_pkg_next.valid = instr_valid;
         decode_pkg_next.pc     = pc;
         decode_pkg_next.order  = instr_queue_dout[71:64];
         decode_pkg_next.rs1_s  = rs1_s;
         decode_pkg_next.rs2_s  = rs2_s;
-        decode_pkg_next.rs1_v  = rs1_v;
-        decode_pkg_next.rs2_v  = rs2_v;
+        decode_pkg_next.uses_rs1 = '0;
+        decode_pkg_next.uses_rs2 = '0;
         decode_pkg_next.i_imm  = i_imm;
         decode_pkg_next.s_imm  = s_imm;
         decode_pkg_next.b_imm  = b_imm;
@@ -100,28 +95,28 @@ module decode
 
             op_b_jalr: begin
                 decode_pkg_next.regf_we = 1'b1;
-                decode_pkg_next.a = rs1_v;
                 decode_pkg_next.b = i_imm;
                 decode_pkg_next.rd_s   = rd_s;
+                decode_pkg_next.uses_rs1 = 1'b1;
                 decode_pkg_next.op_ex = ex_jalr;
                 decode_pkg_next.rs2_s  = '0;
             end
 
             op_b_br: begin
-                decode_pkg_next.a = rs1_v;
-                decode_pkg_next.b = rs2_v;
                 decode_pkg_next.cmpop = funct3;
                 decode_pkg_next.op_ex = ex_branch;
                 decode_pkg_next.rd_s = '0;
+                decode_pkg_next.uses_rs1 = 1'b1;
+                decode_pkg_next.uses_rs2 = 1'b1;
             end
 
             op_b_load: begin
-                decode_pkg_next.a = rs1_v;
                 decode_pkg_next.b = i_imm;
                 decode_pkg_next.regf_we = 1'b1;
                 decode_pkg_next.is_load = 1'b1;
                 decode_pkg_next.op_ex = ex_load;
                 decode_pkg_next.rd_s   = rd_s;
+                decode_pkg_next.uses_rs1 = 1'b1;
                 decode_pkg_next.rs2_s  = '0;
 
                 unique case (funct3)
@@ -147,12 +142,13 @@ module decode
             end
 
             op_b_store: begin
-                decode_pkg_next.a = rs1_v;
                 decode_pkg_next.b = s_imm;
                 decode_pkg_next.is_store = 1'b1;
-                decode_pkg_next.rs2_v = rs2_v;
                 decode_pkg_next.op_ex = ex_store;
                 decode_pkg_next.rd_s = '0;
+                decode_pkg_next.uses_rs1 = 1'b1;
+                decode_pkg_next.uses_rs2 = 1'b1;
+
                 unique case (funct3)
 
                     store_f3_sb: begin
@@ -177,11 +173,11 @@ module decode
 
             op_b_imm: begin
                 decode_pkg_next.op_ex = ex_alu;
-                decode_pkg_next.a = rs1_v;
                 decode_pkg_next.b = i_imm;
                 decode_pkg_next.rd_s   = rd_s;
                 decode_pkg_next.regf_we = 1'b1;
                 decode_pkg_next.rs2_s  = '0;
+                decode_pkg_next.uses_rs1 = 1'b1;
 
                 unique case (funct3)
 
@@ -212,10 +208,10 @@ module decode
 
             op_b_reg: begin
                 decode_pkg_next.op_ex = ex_alu;
-                decode_pkg_next.a = rs1_v;
-                decode_pkg_next.b = rs2_v;
                 decode_pkg_next.rd_s   = rd_s;
                 decode_pkg_next.regf_we = 1'b1;
+                decode_pkg_next.uses_rs1 = 1'b1;
+                decode_pkg_next.uses_rs2 = 1'b1;
 
                 unique case (funct3)
 
@@ -257,17 +253,11 @@ module decode
     end
 
     always_ff @(posedge clk) begin
-        if (rst) begin
+        if (rst || flush) begin
             decode_pkg <= '0;
         end
         else if (!stall) begin
-            decode_pkg <= flush ? '0 : decode_pkg_next;
-        end
-        else begin
-            decode_pkg.a     <= fwd_pkg.a;
-            decode_pkg.b     <= fwd_pkg.b;
-            decode_pkg.rs1_v <= fwd_pkg.rs1_v;
-            decode_pkg.rs2_v <= fwd_pkg.rs2_v;
+            decode_pkg <= decode_pkg_next;
         end
     end
 

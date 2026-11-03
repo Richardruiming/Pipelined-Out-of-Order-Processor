@@ -32,6 +32,7 @@ import rv32i_types::*;
     logic             inst_queue_pop;
     logic [71:0]      inst_queue_dout;
     logic             inst_queue_empty;
+    logic             inst_queue_valid;
     logic             imem_pending; // 1 if we have a pending fetch, 0 else 
     logic   [31:0]    rd_v;
     logic   [4:0]     rs1_s, rs2_s, rd_s;
@@ -42,12 +43,13 @@ import rv32i_types::*;
     logic   [7:0]    order; // I think 8 bits are enough? 2^8 is 256 instructions in the pipeline
 
     instr_pkg          decode_pkg;
-    instr_pkg          decode_pkg_fwd_raw;
 
 
     assign branch_taken = 1'b0; // only for now
     assign stall = 1'b0; // only for now
     // assign inst_queue_pop = !inst_queue_empty && !stall; 
+
+    assign inst_queue_valid = !inst_queue_empty;
 
     cacheline_adaptor adaptor(
         .clk(clk),
@@ -133,20 +135,17 @@ import rv32i_types::*;
     decode decode_stage (
         .clk   (clk),
         .rst   (rst),
-        .rs1_v (rs1_v),
-        .rs2_v (rs2_v),
         .rs1_s (rs1_s),
         .rs2_s (rs2_s),
         .decode_pkg(decode_pkg),
         .instr_queue_dout(inst_queue_dout),
         .stall(stall),
         .flush(branch_taken),
-        .fwd_pkg(decode_pkg_fwd_raw)
+        .instr_valid(inst_queue_valid)
     );
 
 
     assign fetch = !rst && !flush && !inst_queue_full;
-    assign inst_queue_pop = 1'b0;
     assign inst_queue_push = lb_resp && fetch; // only push if we have a new inst. and queue is not full 
 
     // if reset, set pc to default

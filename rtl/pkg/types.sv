@@ -27,6 +27,14 @@ typedef struct packed {
     logic [4:0]  rd_s;
     logic [31:0] rs1_v;
     logic [31:0] rs2_v;
+    logic        uses_rs1; // collect info on if we use rs1 or 2 for rename
+    logic        uses_rs2;
+    logic [5:0]  prs_1; // physical register indices
+    logic [5:0]  prs_2;
+    logic [5:0]  prd; // physical reg destination
+    logic [3:0]  rob_idx; // index to wb in ROB
+    logic        prs1_ready; // indicates if operands are ready 
+    logic        prs2_ready;
 
     logic [31:0] i_imm;
     logic [31:0] s_imm;
@@ -60,9 +68,23 @@ typedef struct packed {
     logic [31:0] mem_rdata;
 
     logic [31:0] mem_data;
-    logic       mem_to_reg;
+    logic        mem_to_reg;
     
 } instr_pkg;
+
+typedef struct packed { // entries into ROB
+    
+    logic valid;
+    logic complete;
+
+    logic [31:0] pc;
+    logic [4:0]  rd_addr;
+    logic [5:0]  rd_paddr;
+
+    logic regf_we;
+    operation op_type;
+
+} rob_entry;
 
 typedef enum logic [6:0] {
     op_b_lui       = 7'b0110111, // load upper immediate (U type)
