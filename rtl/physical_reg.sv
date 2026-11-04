@@ -34,4 +34,4 @@ module physical_regfile
         rs2_v = (regf_we && (rs2_s == rd_s)) ? rd_v : data[rs2_s];
     end
 
-endmodule : regfile
+endmodule

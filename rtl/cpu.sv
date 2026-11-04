@@ -44,7 +44,7 @@ import rv32i_types::*;
     logic             read_free, write_free;
     logic   [5:0]     free_reg, write_reg;
     logic             free_list_empty;
-    logic             rob_full, rob_empty, rob_pop, rob_wb;
+    logic             rob_full, rob_empty, rob_pop, rob_wb, rob_push;
     logic   [3:0]     rob_tail_idx, wb_rob_idx;
     logic             prf_we;
     logic   [31:0]    prd_v;
@@ -182,6 +182,10 @@ import rv32i_types::*;
         .instr_valid(inst_queue_valid)
     );
 
+    rename rename_stage (
+        .*
+    );
+
     physical_regfile prf( // register file for preg values
         .clk(clk),
         .rst(rst),
@@ -192,15 +196,15 @@ import rv32i_types::*;
         .rs2_s(prs2_s),
         .rd_s(prd_s),
         .rs1_v(prs1_v),
-        rs2_v(prs2_v)
+        .rs2_v(prs2_v)
     );
 
-    regfile rrf( // retired register file, for comitted results 
-        .clk(clk),
-        .rst(rst),
+    // regfile rrf( // retired register file, for comitted results 
+    //     .clk(clk),
+    //     .rst(rst),
 
-        .() // these will be instructions from the ROB 
-    )
+    //     .() // these will be instructions from the ROB 
+    // )
 
     assign fetch = !rst && !flush && !inst_queue_full;
     assign inst_queue_push = lb_resp && fetch; // only push if we have a new inst. and queue is not full 

@@ -5,7 +5,6 @@ module rename
     input logic         rst,
     input logic         stall,
     input logic         flush,
-
     input  instr_pkg     decode_pkg
 
 );
@@ -20,6 +19,8 @@ module rename
             for (logic [6:0] i = 7'b0; i < 64; i++) begin
                 RAT[i] <= '0;
             end
+        end else if (decode_pkg.renamed) begin
+            RAT[decode_pkg.rd_s].renamed <= 1'b1;
         end
     end
     

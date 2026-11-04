@@ -211,7 +211,8 @@ dram_if dram(.clk(clk), .rst(rst));
     task automatic show_RAT();
     $display("Showing Register Alias Table:");
         for (int i = 0; i < 32; i++) begin
-            $display("a%d: valid = %b, renamed = %b, value = %h", i, dut.RAT[i].valid, dut.RAT[i].renamed, dut.RAT[i].value);
+            $display("a%d: valid = %b, renamed = %b, value = %h", i, 
+                dut.rename_stage.RAT[i].valid, dut.rename_stage.RAT[i].renamed, dut.rename_stage.RAT[i].value);
         end
 
     endtask
