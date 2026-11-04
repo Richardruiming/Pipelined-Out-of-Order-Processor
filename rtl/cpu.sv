@@ -52,18 +52,41 @@ import rv32i_types::*;
     logic   [31:0]    prs1_v, prs2_v;
     
     rob_entry          rob_din, rob_dout;
-    instr_pkg          decode_pkg, rename_pkg;
+    instr_pkg          decode_pkg, rename_pkg, rename_comb_pkg;
 
-
-    assign read_free = decode_pkg.renamed; // we need a new physical register address when renamed is asserted during decode
+    ////// only for now //////
     assign write_free = 1'b0;
     assign write_reg = '0;
+    assign branch_taken = 1'b0; 
+    assign stall = 1'b0; 
+    assign rob_pop = 1'b0; 
+    assign rob_wb  = 1'b0;
+    assign wb_rob_idx = '0;
+    //////////////////////////
 
-    assign branch_taken = 1'b0; // only for now
-    assign stall = 1'b0; // only for now
     assign inst_queue_pop = !inst_queue_empty && !stall; 
 
     assign inst_queue_valid = !inst_queue_empty;
+
+    // rob_push essentially tells us we have a valid instruction ready to be acted on
+    // we now use pob_push to sync up RAT, ROB, and free list so they are in sync
+    // that way, insrucitons in ROB match with current allocations in rat
+    assign rob_push = decode_pkg.valid && !stall && !rob_full && !flush && !rst; 
+
+    // get next free reg ONLY on rob push signal and when dest reg is real and written to
+    assign read_free = rob_push && decode_pkg.regf_we && (decode_pkg.rd_s != 5'd0); 
+
+    // fill in the next rob entry to be pushed in
+    always_comb begin 
+        rob_din = '0; // default
+        rob_din.valid = rename_comb_pkg.valid;
+        rob_din.complete = 1'b0;
+        rob_din.pc = rename_comb_pkg.pc;
+        rob_din.rd_addr = rename_comb_pkg.rd_s;
+        rob_din.rd_paddr = rename_comb_pkg.prd;
+        rob_din.regf_we = rename_comb_pkg.regf_we;
+        rob_din.op_type = rename_comb_pkg.op_ex;
+    end
 
     rob rob (
         .clk(clk),

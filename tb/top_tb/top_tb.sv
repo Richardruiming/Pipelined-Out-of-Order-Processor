@@ -243,13 +243,35 @@ dram_if dram(.clk(clk), .rst(rst));
     @(negedge clk);
     $display("free reg at the moment: %d", dut.free_reg);
     $display("Showing Register Alias Table:");
-    for (int i = 0; i < 10; i++) begin // let's just use the first 10 for now
+    for (int i = 0; i < 32; i++) begin // let's just use the first 10 for now
         $display("a%d: valid = %b, renamed = %b, paddr = %d, value = %h", i, 
             dut.rename_stage.RAT[i].valid, dut.rename_stage.RAT[i].renamed, dut.rename_stage.RAT[i].paddr, dut.rename_stage.RAT[i].value);
     end
 
 
     endtask
+
+    task automatic show_rob();
+        
+        wait(dut.rob.curr_count >= 4);
+        @(negedge clk)
+        
+        $display("showing ROB: ");
+
+        $display("rob head: %d, tail = %d, count = %d", dut.rob.read_ptr, dut.rob.write_ptr, dut.rob.curr_count);
+        for(int i = 0; i < 16; i++) begin
+            $display("ROB[%0d]: valid = %b, complete = %b, pc = %h, rd = %0d, prd = %0d, regf_we = %b, op = %s",
+            i,
+            dut.rob.mem[i].valid,
+            dut.rob.mem[i].complete,
+            dut.rob.mem[i].pc,
+            dut.rob.mem[i].rd_addr,
+            dut.rob.mem[i].rd_paddr,
+            dut.rob.mem[i].regf_we,
+            dut.rob.mem[i].op_type.name());
+        end
+        
+    endtask 
 
 
     initial begin
@@ -280,7 +302,9 @@ dram_if dram(.clk(clk), .rst(rst));
         // backpressure(); // apply backpressure
         // free_list();
 
+        show_rob();
         show_RAT();
+        show_rob();
 
 
         $finish;

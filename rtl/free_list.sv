@@ -16,8 +16,8 @@ module free_list (
     logic [5:0] write_ptr, read_ptr;
     logic [6:0] curr_count; // one extra bit so it can represent QUEUE_DEPTH (full)
     logic push, do_pop;
-    assign empty = '0;
-    // assign empty = (curr_count == 0);
+    // assign empty = '0;
+    assign empty = (curr_count == 0);
     assign do_pop = read_free && !empty;
     assign free_reg = mem[read_ptr];
     assign push = write_free;
@@ -25,8 +25,8 @@ module free_list (
     always_ff @(posedge clk) begin
         if (rst || flush) begin
 
-            // read at head, start writing after 31 
-            write_ptr <= 6'd63;
+            // read at head, free_list starts full so we write to head 
+            write_ptr <= 6'd0;
             read_ptr <= '0;
             curr_count <= 7'd64;
             

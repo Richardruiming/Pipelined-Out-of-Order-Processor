@@ -37,6 +37,9 @@ typedef struct packed {
     logic        prs1_ready; // indicates if operands are ready 
     logic        prs2_ready;
 
+    logic        rs1_uses_prf; // need these signals to distingush if operands are from rrf or prf
+    logic        rs2_uses_prf;
+
     logic [31:0] i_imm;
     logic [31:0] s_imm;
     logic [31:0] b_imm;
