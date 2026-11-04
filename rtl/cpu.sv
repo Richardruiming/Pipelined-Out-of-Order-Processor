@@ -52,7 +52,7 @@ import rv32i_types::*;
     logic   [31:0]    prs1_v, prs2_v;
     
     rob_entry          rob_din, rob_dout;
-    instr_pkg          decode_pkg;
+    instr_pkg          decode_pkg, rename_pkg;
 
 
     assign read_free = decode_pkg.renamed; // we need a new physical register address when renamed is asserted during decode
