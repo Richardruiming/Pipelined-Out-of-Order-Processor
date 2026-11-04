@@ -46,6 +46,10 @@ import rv32i_types::*;
     logic             free_list_empty;
     logic             rob_full, rob_empty, rob_pop, rob_wb;
     logic   [3:0]     rob_tail_idx, wb_rob_idx;
+    logic             prf_we;
+    logic   [31:0]    prd_v;
+    logic   [5:0]     prs1_s, prs2_s, prd_s;
+    logic   [31:0]    prs1_v, prs2_v;
     
     rob_entry          rob_din, rob_dout;
     instr_pkg          decode_pkg;
@@ -177,6 +181,26 @@ import rv32i_types::*;
         .flush(branch_taken),
         .instr_valid(inst_queue_valid)
     );
+
+    physical_regfile prf( // register file for preg values
+        .clk(clk),
+        .rst(rst),
+
+        .regf_we(prf_we),
+        .rd_v(prd_v),
+        .rs1_s(prs1_s),
+        .rs2_s(prs2_s),
+        .rd_s(prd_s),
+        .rs1_v(prs1_v),
+        rs2_v(prs2_v)
+    );
+
+    regfile rrf( // retired register file, for comitted results 
+        .clk(clk),
+        .rst(rst),
+
+        .() // these will be instructions from the ROB 
+    )
 
     assign fetch = !rst && !flush && !inst_queue_full;
     assign inst_queue_push = lb_resp && fetch; // only push if we have a new inst. and queue is not full 
