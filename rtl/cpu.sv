@@ -55,14 +55,13 @@ import rv32i_types::*;
     instr_pkg          decode_pkg;
 
 
-    initial read_free = decode_pkg.renamed; // we need a new physical register address when renamed is asserted during decode
+    assign read_free = decode_pkg.renamed; // we need a new physical register address when renamed is asserted during decode
     assign write_free = 1'b0;
     assign write_reg = '0;
 
     assign branch_taken = 1'b0; // only for now
     assign stall = 1'b0; // only for now
-    // assign inst_queue_pop = !inst_queue_empty && !stall; 
-    assign inst_queue_pop = 1'b0;
+    assign inst_queue_pop = !inst_queue_empty && !stall; 
 
     assign inst_queue_valid = !inst_queue_empty;
 

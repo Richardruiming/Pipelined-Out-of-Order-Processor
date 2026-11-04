@@ -209,11 +209,45 @@ dram_if dram(.clk(clk), .rst(rst));
     endtask
 
     task automatic show_RAT();
+    
+    @(negedge clk);
+    @(negedge clk);
+    @(negedge clk);
+    @(negedge clk);
+    @(negedge clk);
+    @(negedge clk);
+    @(negedge clk);
+    @(negedge clk);
+    @(negedge clk);
+    @(negedge clk);
+    @(negedge clk);
+    @(negedge clk);
+    @(negedge clk);
+    @(negedge clk);
+    @(negedge clk);
+    @(negedge clk);
+    @(negedge clk);
+    @(negedge clk);
+    @(negedge clk);
+    @(negedge clk);
+    @(negedge clk);
+    $display("free reg at the moment: %d", dut.free_reg);
+    @(negedge clk);
+    $display("free reg at the moment: %d", dut.free_reg);
+    @(negedge clk);
+    $display("free reg at the moment: %d", dut.free_reg);
+    @(negedge clk);
+    $display("free reg at the moment: %d", dut.free_reg);
+    @(negedge clk);
+    $display("free reg at the moment: %d", dut.free_reg);
+    @(negedge clk);
+    $display("free reg at the moment: %d", dut.free_reg);
     $display("Showing Register Alias Table:");
-        for (int i = 0; i < 32; i++) begin
-            $display("a%d: valid = %b, renamed = %b, value = %h", i, 
-                dut.rename_stage.RAT[i].valid, dut.rename_stage.RAT[i].renamed, dut.rename_stage.RAT[i].value);
-        end
+    for (int i = 0; i < 10; i++) begin // let's just use the first 10 for now
+        $display("a%d: valid = %b, renamed = %b, paddr = %d, value = %h", i, 
+            dut.rename_stage.RAT[i].valid, dut.rename_stage.RAT[i].renamed, dut.rename_stage.RAT[i].paddr, dut.rename_stage.RAT[i].value);
+    end
+
 
     endtask
 
