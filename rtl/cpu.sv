@@ -49,6 +49,7 @@ import rv32i_types::*;
     
     rob_entry          rob_din, rob_dout;
     instr_pkg          decode_pkg;
+    RAT_entry          RAT [0:31]; // 31 architecture registers
 
 
     initial read_free = 1'b0; // temporary
@@ -189,9 +190,9 @@ import rv32i_types::*;
             imem_pending <= 1'b0;
             flush <= 1'b0;
             order <= '0;
-            // for (logic i = 0; i < 64; i++) begin
-            //     free_list_queue.mem[i] = i;
-            // end
+            for (logic [6:0] i = 7'b0; i < 64; i++) begin
+                RAT[i] <= '0;
+            end
         end
         else begin
             if(inst_queue_push) begin

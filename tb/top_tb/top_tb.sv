@@ -206,9 +206,16 @@ dram_if dram(.clk(clk), .rst(rst));
         // end
         
 
+    endtask
 
+    task automatic show_RAT();
+    $display("Showing Register Alias Table:");
+        for (int i = 0; i < 32; i++) begin
+            $display("a%d: valid = %b, renamed = %b, value = %h", i, dut.RAT[i].valid, dut.RAT[i].renamed, dut.RAT[i].value);
+        end
 
     endtask
+
 
     initial begin
 
@@ -236,7 +243,9 @@ dram_if dram(.clk(clk), .rst(rst));
         // push_n_times(2); // fill queue once
         // push_n_times(15); // fill queue rest
         // backpressure(); // apply backpressure
-        free_list();
+        // free_list();
+
+        show_RAT();
 
 
         $finish;

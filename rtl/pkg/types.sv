@@ -86,6 +86,16 @@ typedef struct packed { // entries into ROB
 
 } rob_entry;
 
+typedef struct packed { // entries into Register Alias Table
+    
+    logic valid;
+    logic renamed;
+
+    logic [5:0]  paddr;
+    logic [31:0] value;
+
+} RAT_entry;
+
 typedef enum logic [6:0] {
     op_b_lui       = 7'b0110111, // load upper immediate (U type)
     op_b_auipc     = 7'b0010111, // add upper immediate PC (U type)
