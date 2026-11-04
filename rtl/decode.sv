@@ -70,7 +70,7 @@ module decode
                 decode_pkg_next.rd_s   = rd_s;
                 decode_pkg_next.rs1_s  = '0;
                 decode_pkg_next.rs2_s  = '0;
-
+                decode_pkg_next.renamed  = 1'b1;
             end
 
             op_b_auipc: begin
@@ -81,6 +81,7 @@ module decode
                 decode_pkg_next.rd_s   = rd_s;
                 decode_pkg_next.rs1_s  = '0;
                 decode_pkg_next.rs2_s  = '0;
+                decode_pkg_next.renamed  = 1'b1;
             end
 
             op_b_jal: begin
@@ -91,6 +92,7 @@ module decode
                 decode_pkg_next.rd_s   = rd_s;
                 decode_pkg_next.rs1_s  = '0;
                 decode_pkg_next.rs2_s  = '0;
+                decode_pkg_next.renamed  = 1'b1;
             end
 
             op_b_jalr: begin
@@ -100,6 +102,7 @@ module decode
                 decode_pkg_next.uses_rs1 = 1'b1;
                 decode_pkg_next.op_ex = ex_jalr;
                 decode_pkg_next.rs2_s  = '0;
+                decode_pkg_next.renamed  = 1'b1;
             end
 
             op_b_br: begin
@@ -108,6 +111,7 @@ module decode
                 decode_pkg_next.rd_s = '0;
                 decode_pkg_next.uses_rs1 = 1'b1;
                 decode_pkg_next.uses_rs2 = 1'b1;
+                decode_pkg_next.renamed  = 1'b0;
             end
 
             op_b_load: begin
@@ -118,6 +122,7 @@ module decode
                 decode_pkg_next.rd_s   = rd_s;
                 decode_pkg_next.uses_rs1 = 1'b1;
                 decode_pkg_next.rs2_s  = '0;
+                decode_pkg_next.renamed  = 1'b1;
 
                 unique case (funct3)
 
@@ -148,6 +153,7 @@ module decode
                 decode_pkg_next.rd_s = '0;
                 decode_pkg_next.uses_rs1 = 1'b1;
                 decode_pkg_next.uses_rs2 = 1'b1;
+                decode_pkg_next.renamed  = 1'b0;
 
                 unique case (funct3)
 
@@ -178,6 +184,7 @@ module decode
                 decode_pkg_next.regf_we = 1'b1;
                 decode_pkg_next.rs2_s  = '0;
                 decode_pkg_next.uses_rs1 = 1'b1;
+                decode_pkg_next.renamed  = 1'b1;
 
                 unique case (funct3)
 
@@ -212,6 +219,7 @@ module decode
                 decode_pkg_next.regf_we = 1'b1;
                 decode_pkg_next.uses_rs1 = 1'b1;
                 decode_pkg_next.uses_rs2 = 1'b1;
+                decode_pkg_next.renamed  = 1'b1;
 
                 unique case (funct3)
 

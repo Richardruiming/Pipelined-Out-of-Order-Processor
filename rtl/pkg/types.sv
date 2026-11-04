@@ -29,6 +29,7 @@ typedef struct packed {
     logic [31:0] rs2_v;
     logic        uses_rs1; // collect info on if we use rs1 or 2 for rename
     logic        uses_rs2;
+    logic        renamed;
     logic [5:0]  prs_1; // physical register indices
     logic [5:0]  prs_2;
     logic [5:0]  prd; // physical reg destination
