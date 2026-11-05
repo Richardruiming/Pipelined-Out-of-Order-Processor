@@ -16,32 +16,23 @@ module rename
 
     // I think it's easier if RAT live inside the rename stage rather than the CPU,
     // we just need to broadcast and update the pointer when writeback happen
-    RAT_entry          RAT [0:31]; // 31 architecture registers
+    RAT_entry          RAT [0:31]; // speculative arch reg mapping 
+    RAT_entry          RRAT [0:31]; // comitted arch reg mapping
     instr_pkg          rename_pkg_next; 
 
     always_comb begin 
         rename_pkg_next = decode_pkg;
         rename_pkg_next.rob_idx = rob_tail_idx;
-        
-        // indicate if source operands are from rrf (arf) or pfr
-        rename_pkg_next.rs1_uses_prf = decode_pkg.uses_rs1 && RAT[decode_pkg.rs1_s].renamed
-                                        && (decode_pkg.rs1_s != 5'd0);
-        rename_pkg_next.rs2_uses_prf = decode_pkg.uses_rs2 && RAT[decode_pkg.rs2_s].renamed
-                                        && (decode_pkg.rs2_s != 5'd0);
 
-        // we also need to set the source register paddrs if they have been renamed
+        // we also need to set the source register paddrs 
         rename_pkg_next.prs_1 = '0;
         if(decode_pkg.uses_rs1 && decode_pkg.rs1_s != 5'd0) begin
-            if(RAT[decode_pkg.rs1_s].renamed) begin
-                rename_pkg_next.prs_1 = RAT[decode_pkg.rs1_s].paddr;
-            end
+            rename_pkg_next.prs_1 = RAT[decode_pkg.rs1_s].paddr;
         end
 
         rename_pkg_next.prs_2 = '0;
         if(decode_pkg.uses_rs2 && decode_pkg.rs2_s != 5'd0) begin
-            if(RAT[decode_pkg.rs2_s].renamed) begin
-                rename_pkg_next.prs_2 = RAT[decode_pkg.rs2_s].paddr;
-            end
+            rename_pkg_next.prs_2 = RAT[decode_pkg.rs2_s].paddr;
         end
 
         // set the new renamed destination register
@@ -57,7 +48,8 @@ module rename
         if(rst || flush) begin
             rename_pkg <= '0; // clear pkg on reset
             for (logic [5:0] i = 6'b0; i < 32; i++) begin
-                RAT[i] <= '0;
+                RAT[i].paddr <= 6'(i); // map RAT and RRAT values to first 32 regs of preg initially 
+                RRAT[i].paddr <= 6'(i);
             end
         end else begin 
             rename_pkg <= '0; // default 
@@ -65,8 +57,7 @@ module rename
                 rename_pkg <= rename_pkg_next;
 
                 if(decode_pkg.regf_we && decode_pkg.rd_s != 5'd0) begin // only rename if we write back to des. reg or dest. reg is not a0
-                    $display("pc = %h, order = %d :RENAMING AR %d to PR p%d", decode_pkg.pc, decode_pkg.order, decode_pkg.rd_s, free_reg);
-                    RAT[decode_pkg.rd_s].renamed <= 1'b1; 
+                    // $display("pc = %h, order = %d :RENAMING AR %d to PR p%d", decode_pkg.pc, decode_pkg.order, decode_pkg.rd_s, free_reg);
                     RAT[decode_pkg.rd_s].paddr <= free_reg;
                 end
             end

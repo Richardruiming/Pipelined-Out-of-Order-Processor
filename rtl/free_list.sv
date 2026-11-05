@@ -20,19 +20,19 @@ module free_list (
     assign empty = (curr_count == 0);
     assign do_pop = read_free && !empty;
     assign free_reg = mem[read_ptr];
-    assign push = write_free;
+    assign push = write_free && ((curr_count < 64) || do_pop);
 
     always_ff @(posedge clk) begin
         if (rst || flush) begin
 
             // read at head, free_list starts full so we write to head 
-            write_ptr <= 6'd0;
+            write_ptr <= 6'd32;
             read_ptr <= '0;
-            curr_count <= 7'd64;
+            curr_count <= 7'd32;
             
-            // initialize the free list to registers 0-63
+            // initialize the free list to registers 32-63 (p0-31 used for initial mappings)
             for (logic [6:0] i = 7'd0; i < 7'd64; i++) begin
-                mem[i[5:0]] <= i[5:0];
+                mem[i[5:0]] <= 6'(i + 32);
             end
 
         end else begin

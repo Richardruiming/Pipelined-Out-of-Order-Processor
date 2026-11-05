@@ -221,13 +221,6 @@ import rv32i_types::*;
         .rs2_v(prs2_v)
     );
 
-    // regfile rrf( // retired register file, for comitted results 
-    //     .clk(clk),
-    //     .rst(rst),
-
-    //     .() // these will be instructions from the ROB 
-    // )
-
     assign fetch = !rst && !flush && !inst_queue_full;
     assign inst_queue_push = lb_resp && fetch; // only push if we have a new inst. and queue is not full 
 
