@@ -102,18 +102,6 @@ typedef struct packed { // entries into Register Alias Table
 
 } RAT_entry;
 
-typedef struct packed {
-    logic        valid;
-    logic        instr_ready;
-    logic        use_rs1;
-    logic        use_rs2;
-    logic [5:0]  rs1_paddr;   
-    logic [5:0]  rs2_paddr;   
-    logic        rs1_ready;
-    logic        rs2_ready;   
-    instr_pkg    instr;
-} RS_entry; // reservation station
-
 typedef enum logic [6:0] {
     op_b_lui       = 7'b0110111, // load upper immediate (U type)
     op_b_auipc     = 7'b0010111, // add upper immediate PC (U type)

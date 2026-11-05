@@ -302,9 +302,11 @@ dram_if dram(.clk(clk), .rst(rst));
         // backpressure(); // apply backpressure
         // free_list();
 
-        show_rob();
-        show_RAT();
-        show_rob();
+        // show_rob();
+        // show_RAT();
+        // show_rob();
+
+        test_alu();
 
 
         $finish;

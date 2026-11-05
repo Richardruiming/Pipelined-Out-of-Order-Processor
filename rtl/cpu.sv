@@ -54,6 +54,18 @@ import rv32i_types::*;
     rob_entry          rob_din, rob_dout;
     instr_pkg          decode_pkg, rename_pkg;
 
+    // reservation station -> execute
+    logic              rs_broadcast_valid;
+    logic [5:0]        rs_broadcast_reg;
+    logic              rs_in_valid;
+    instr_pkg          rs_instr_in, rs_instr_out;
+    logic              rs_empty, rs_full, rs_out_valid;
+    instr_pkg          execute_pkg;
+    logic              ex_branch_taken;
+    logic [31:0]       ex_branch_target, ex_dmem_addr, ex_dmem_wdata;
+    logic [63:0]       ex_branch_order;
+    logic [3:0]        ex_dmem_rmask, ex_dmem_wmask;
+
     ////// only for now //////
     assign write_free = 1'b0;
     assign write_reg = '0;
@@ -176,6 +188,38 @@ import rv32i_types::*;
         .pop(inst_queue_pop),
         .dout(inst_queue_dout),
         .empty(inst_queue_empty)
+    );
+
+    reservation_station rs (
+        .clk             (clk),
+        .rst             (rst),
+        .stall           (stall),
+        .flush           (flush),
+        .broadcast_valid (rs_broadcast_valid),
+        .broadcast_reg   (rs_broadcast_reg),
+        .instr_in_valid  (rs_in_valid),
+        .instr_in        (rs_instr_in),
+        .RS_empty        (rs_empty),
+        .RS_full         (rs_full),
+        .instr_out_valid (rs_out_valid),
+        .instr_out       (rs_instr_out)
+    );
+
+    execute execute_stage (
+        .clk             (clk),
+        .rst             (rst),
+        .flush           (flush),
+        .stall           (stall),
+        .instr_out_valid (rs_out_valid),
+        .input_pkg       (rs_instr_out),
+        .execute_pkg     (execute_pkg),
+        .branch_taken    (ex_branch_taken),
+        .branch_target   (ex_branch_target),
+        .branch_order    (ex_branch_order),
+        .dmem_addr       (ex_dmem_addr),
+        .dmem_rmask      (ex_dmem_rmask),
+        .dmem_wmask      (ex_dmem_wmask),
+        .dmem_wdata      (ex_dmem_wdata)
     );
 
     regfile register_file (
