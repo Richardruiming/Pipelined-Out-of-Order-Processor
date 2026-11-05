@@ -102,17 +102,16 @@ typedef struct packed { // entries into Register Alias Table
 
 } RAT_entry;
 
-typedef struct packed { // entries into Register Alias Table
-    
+typedef struct packed {
     logic        valid;
-    logic [31:0] instr;
+    logic        instr_ready;
     logic        use_rs1;
     logic        use_rs2;
     logic [5:0]  rs1_paddr;   
     logic [5:0]  rs2_paddr;   
     logic        rs1_ready;
     logic        rs2_ready;   
-
+    instr_pkg    instr;
 } RS_entry; // reservation station
 
 typedef enum logic [6:0] {
