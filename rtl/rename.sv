@@ -9,8 +9,11 @@ module rename
     input logic [3:0]   rob_tail_idx, // to populate rob_idx in decode pkg
     input logic [5:0]   free_reg,
     input  instr_pkg    decode_pkg,
-    output instr_pkg    rename_pkg,
-    output instr_pkg    rename_comb_pkg // output for ROB 
+    output instr_pkg    rename_pkg
+    // output instr_pkg    rename_comb_pkg // output for ROB 
+                                           // wait cooper i'm gna comment this out because it is a
+                                           // direct combinational output that is just one clock cycle ahead of 
+                                           // rename_pkg 
 
 );
 
@@ -41,7 +44,6 @@ module rename
             rename_pkg_next.prd = free_reg;
         end
 
-        rename_comb_pkg = rename_pkg_next; // after all the assigning, output pkg for rob
     end
 
     always_ff @(posedge clk) begin

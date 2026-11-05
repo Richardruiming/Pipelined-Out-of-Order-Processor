@@ -52,7 +52,7 @@ import rv32i_types::*;
     logic   [31:0]    prs1_v, prs2_v;
     
     rob_entry          rob_din, rob_dout;
-    instr_pkg          decode_pkg, rename_pkg, rename_comb_pkg;
+    instr_pkg          decode_pkg, rename_pkg;
 
     ////// only for now //////
     assign write_free = 1'b0;
@@ -79,13 +79,13 @@ import rv32i_types::*;
     // fill in the next rob entry to be pushed in
     always_comb begin 
         rob_din = '0; // default
-        rob_din.valid = rename_comb_pkg.valid;
+        rob_din.valid = rename_pkg.valid;
         rob_din.complete = 1'b0;
-        rob_din.pc = rename_comb_pkg.pc;
-        rob_din.rd_addr = rename_comb_pkg.rd_s;
-        rob_din.rd_paddr = rename_comb_pkg.prd;
-        rob_din.regf_we = rename_comb_pkg.regf_we;
-        rob_din.op_type = rename_comb_pkg.op_ex;
+        rob_din.pc = rename_pkg.pc;
+        rob_din.rd_addr = rename_pkg.rd_s;
+        rob_din.rd_paddr = rename_pkg.prd;
+        rob_din.regf_we = rename_pkg.regf_we;
+        rob_din.op_type = rename_pkg.op_ex;
     end
 
     rob rob (
