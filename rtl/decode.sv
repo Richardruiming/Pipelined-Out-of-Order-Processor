@@ -60,7 +60,7 @@ module decode
         decode_pkg_next.j_imm  = j_imm;
         decode_pkg_next.funct3 = funct3;
         decode_pkg_next.funct7 = funct7;
-
+        decode_pkg_next.opcode = opcode;
 
         unique case (opcode)
             op_b_lui: begin

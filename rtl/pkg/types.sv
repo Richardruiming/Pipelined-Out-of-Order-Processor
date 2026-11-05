@@ -37,6 +37,8 @@ typedef struct packed {
     logic        prs1_ready; // indicates if operands are ready 
     logic        prs2_ready;
 
+    logic [6:0] opcode;
+
     // logic        rs1_uses_prf; // need these signals to distingush if operands are from rrf or prf
     // logic        rs2_uses_prf;
 
@@ -99,6 +101,19 @@ typedef struct packed { // entries into Register Alias Table
     // logic [31:0] value;
 
 } RAT_entry;
+
+typedef struct packed { // entries into Register Alias Table
+    
+    logic        valid;
+    logic [31:0] instr;
+    logic        use_rs1;
+    logic        use_rs2;
+    logic [5:0]  rs1_paddr;   
+    logic [5:0]  rs2_paddr;   
+    logic        rs1_ready;
+    logic        rs2_ready;   
+
+} RS_entry; // reservation station
 
 typedef enum logic [6:0] {
     op_b_lui       = 7'b0110111, // load upper immediate (U type)
