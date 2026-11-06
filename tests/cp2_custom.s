@@ -22,8 +22,6 @@ nop
 nop
 nop
 nop
-nop
-nop
 
 halt:
     slti x0, x0, -256
