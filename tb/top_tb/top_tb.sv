@@ -210,27 +210,7 @@ dram_if dram(.clk(clk), .rst(rst));
 
     task automatic show_RAT();
     
-    @(negedge clk);
-    @(negedge clk);
-    @(negedge clk);
-    @(negedge clk);
-    @(negedge clk);
-    @(negedge clk);
-    @(negedge clk);
-    @(negedge clk);
-    @(negedge clk);
-    @(negedge clk);
-    @(negedge clk);
-    @(negedge clk);
-    @(negedge clk);
-    @(negedge clk);
-    @(negedge clk);
-    @(negedge clk);
-    @(negedge clk);
-    @(negedge clk);
-    @(negedge clk);
-    @(negedge clk);
-    @(negedge clk);
+    repeat (66) @(negedge clk);
     $display("free reg at the moment: %d", dut.free_reg);
     @(negedge clk);
     $display("free reg at the moment: %d", dut.free_reg);
@@ -273,6 +253,23 @@ dram_if dram(.clk(clk), .rst(rst));
         
     endtask 
 
+    task automatic reservation_to_alu();
+
+        wait (dut.rename_pkg.valid); 
+        repeat (4) @(negedge clk);
+        for (int i = 0; i < 32; i++) begin 
+        $display("RAT[%d] paddr = %d", i, 
+                dut.rename_stage.RAT[i].paddr);
+        end
+       
+        $display("reservation station entries: ");
+        for (int i = 0; i < dut.rs.DEPTH; i++) begin
+            $display("Entry %d: valid = %b, calculating register %d with source registers r%d and r%d",
+                      i, dut.rs.RS[i].valid, dut.rs.RS[i].rd_s, dut.rs.RS[i].rs1_s, dut.rs.RS[i].rs2_s);
+        end
+
+    endtask
+
 
     initial begin
 
@@ -306,8 +303,7 @@ dram_if dram(.clk(clk), .rst(rst));
         // show_RAT();
         // show_rob();
 
-        test_alu();
-
+        reservation_to_alu();
 
         $finish;
     end

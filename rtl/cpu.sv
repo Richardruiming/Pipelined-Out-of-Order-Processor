@@ -55,8 +55,11 @@ import rv32i_types::*;
     instr_pkg          decode_pkg, rename_pkg;
 
     // reservation station -> execute
+    // logic              is_alu_operation;
     logic              rs_broadcast_valid;
     logic [5:0]        rs_broadcast_reg;
+    assign rs_broadcast_valid = 1'b0; // for now, because we don't have writeback yet
+    assign rs_broadcast_reg   = '0; 
     logic              rs_in_valid;
     instr_pkg          rs_instr_in, rs_instr_out;
     logic              rs_empty, rs_full, rs_out_valid;
@@ -197,8 +200,8 @@ import rv32i_types::*;
         .flush           (flush),
         .broadcast_valid (rs_broadcast_valid),
         .broadcast_reg   (rs_broadcast_reg),
-        .instr_in_valid  (rs_in_valid),
-        .instr_in        (rs_instr_in),
+        .instr_in_valid  (rename_pkg.valid),
+        .instr_in        (rename_pkg),
         .RS_empty        (rs_empty),
         .RS_full         (rs_full),
         .instr_out_valid (rs_out_valid),
