@@ -193,19 +193,34 @@ import rv32i_types::*;
         .empty(inst_queue_empty)
     );
 
-    reservation_station rs (
+    reservation_station alu_reservation (
         .clk             (clk),
         .rst             (rst),
         .stall           (stall),
         .flush           (flush),
         .broadcast_valid (rs_broadcast_valid),
-        .broadcast_reg   (rs_broadcast_reg),
-        .instr_in_valid  (rename_pkg.valid),
+        .broadcast_reg   (rs_broadcast_reg),                            // 32'h00000013 is nop and we skip it so it doesn't fill up the RS
+        .instr_in_valid  (rename_pkg.is_alu_operation && rename_pkg.instr != 32'h00000013), 
         .instr_in        (rename_pkg),
         .RS_empty        (rs_empty),
         .RS_full         (rs_full),
         .instr_out_valid (rs_out_valid),
         .instr_out       (rs_instr_out)
+    );
+
+    reservation_station memory_reservation (
+        .clk             (clk),
+        .rst             (rst),
+        .stall           (stall),
+        .flush           (flush),
+        .broadcast_valid (),
+        .broadcast_reg   (rs_broadcast_reg),                            // 32'h00000013 is nop and we skip it so it doesn't fill up the RS
+        .instr_in_valid  (rename_pkg.is_memory_operation), 
+        .instr_in        (rename_pkg),
+        .RS_empty        (),
+        .RS_full         (),
+        .instr_out_valid (),
+        .instr_out       ()
     );
 
     execute execute_stage (

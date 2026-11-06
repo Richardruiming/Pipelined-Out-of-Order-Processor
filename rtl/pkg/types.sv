@@ -75,6 +75,10 @@ typedef struct packed {
 
     logic [31:0] mem_data;
     logic        mem_to_reg;
+
+    // these logic determine which reservation the instruction is going to
+    logic        is_alu_operation;
+    logic        is_memory_operation;
     
 } instr_pkg;
 

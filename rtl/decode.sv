@@ -12,7 +12,6 @@ module decode
 
     output logic [4:0]  rs1_s,
     output logic [4:0]  rs2_s
-    // output logic        is_alu_operation
 );
 
     logic [31:0] pc;
@@ -26,7 +25,6 @@ module decode
     logic [31:0] u_imm;
     logic [31:0] j_imm;
     logic [4:0]  rd_s;
-    logic        is_alu_operation;
 
     assign instr  = instr_queue_dout[31:0];
     assign funct3 = instr[14:12];
@@ -63,6 +61,9 @@ module decode
         decode_pkg_next.funct3 = funct3;
         decode_pkg_next.funct7 = funct7;
         decode_pkg_next.opcode = opcode;
+        decode_pkg_next.is_alu_operation = 1'b0;
+        decode_pkg_next.is_memory_operation = 1'b0;
+        
 
         unique case (opcode)
             op_b_lui: begin
@@ -73,7 +74,7 @@ module decode
                 decode_pkg_next.rs1_s  = '0;
                 decode_pkg_next.rs2_s  = '0;
                 decode_pkg_next.renamed  = 1'b1;
-                is_alu_operation = 1'b0;
+                decode_pkg_next.is_memory_operation = 1'b1;
             end
 
             op_b_auipc: begin
@@ -85,7 +86,7 @@ module decode
                 decode_pkg_next.rs1_s  = '0;
                 decode_pkg_next.rs2_s  = '0;
                 decode_pkg_next.renamed  = 1'b1;
-                is_alu_operation = 1'b0;
+                decode_pkg_next.is_memory_operation = 1'b1;
             end
 
             op_b_jal: begin
@@ -97,7 +98,6 @@ module decode
                 decode_pkg_next.rs1_s  = '0;
                 decode_pkg_next.rs2_s  = '0;
                 decode_pkg_next.renamed  = 1'b1;
-                is_alu_operation = 1'b0;
             end
 
             op_b_jalr: begin
@@ -108,7 +108,6 @@ module decode
                 decode_pkg_next.op_ex = ex_jalr;
                 decode_pkg_next.rs2_s  = '0;
                 decode_pkg_next.renamed  = 1'b1;
-                is_alu_operation = 1'b0;
             end
 
             op_b_br: begin
@@ -118,7 +117,6 @@ module decode
                 decode_pkg_next.uses_rs1 = 1'b1;
                 decode_pkg_next.uses_rs2 = 1'b1;
                 decode_pkg_next.renamed  = 1'b0;
-                is_alu_operation = 1'b0;
             end
 
             op_b_load: begin
@@ -130,7 +128,7 @@ module decode
                 decode_pkg_next.uses_rs1 = 1'b1;
                 decode_pkg_next.rs2_s  = '0;
                 decode_pkg_next.renamed  = 1'b1;
-                is_alu_operation = 1'b0;
+                decode_pkg_next.is_memory_operation = 1'b1;
 
                 unique case (funct3)
 
@@ -162,8 +160,7 @@ module decode
                 decode_pkg_next.uses_rs1 = 1'b1;
                 decode_pkg_next.uses_rs2 = 1'b1;
                 decode_pkg_next.renamed  = 1'b0;
-                is_alu_operation = 1'b0;
-
+                decode_pkg_next.is_memory_operation = 1'b1;
                 unique case (funct3)
 
                     store_f3_sb: begin
@@ -194,7 +191,7 @@ module decode
                 decode_pkg_next.rs2_s  = '0;
                 decode_pkg_next.uses_rs1 = 1'b1;
                 decode_pkg_next.renamed  = 1'b1;
-                is_alu_operation = 1'b1;
+                decode_pkg_next.is_alu_operation = 1'b1;
 
                 unique case (funct3)
 
@@ -230,7 +227,7 @@ module decode
                 decode_pkg_next.uses_rs1 = 1'b1;
                 decode_pkg_next.uses_rs2 = 1'b1;
                 decode_pkg_next.renamed  = 1'b1;
-                is_alu_operation = 1'b1;
+                decode_pkg_next.is_alu_operation = 1'b1;
 
                 unique case (funct3)
 
@@ -266,6 +263,7 @@ module decode
 
             end
             default: begin
+                decode_pkg_next.is_alu_operation = 1'b0;
             end
 
         endcase

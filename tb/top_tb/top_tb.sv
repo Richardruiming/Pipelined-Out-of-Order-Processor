@@ -256,16 +256,22 @@ dram_if dram(.clk(clk), .rst(rst));
     task automatic reservation_to_alu();
 
         wait (dut.rename_pkg.valid); 
-        repeat (4) @(negedge clk);
+        repeat (6) @(negedge clk);
         for (int i = 0; i < 32; i++) begin 
         $display("RAT[%d] paddr = %d", i, 
                 dut.rename_stage.RAT[i].paddr);
         end
        
-        $display("reservation station entries: ");
-        for (int i = 0; i < dut.rs.DEPTH; i++) begin
-            $display("Entry %d: valid = %b, calculating register %d with source registers r%d and r%d",
-                      i, dut.rs.RS[i].valid, dut.rs.RS[i].rd_s, dut.rs.RS[i].rs1_s, dut.rs.RS[i].rs2_s);
+        $display("alu reservation station entries: ");
+        for (int i = 0; i < dut.alu_reservation.DEPTH; i++) begin
+            $display("Entry %d: valid = %b, calculating AR%d/PR%d with source registers r%d and r%d, is_alu_op = %b",
+                      i, dut.alu_reservation.RS[i].valid, dut.alu_reservation.RS[i].rd_s, dut.alu_reservation.RS[i].prd ,dut.alu_reservation.RS[i].rs1_s, dut.alu_reservation.RS[i].rs2_s, dut.alu_reservation.RS[i].is_alu_operation);
+        end
+
+        $display("memory reservation station entries: ");
+        for (int i = 0; i < dut.memory_reservation.DEPTH; i++) begin
+            $display("Entry %d: valid = %b, calculating AR%d/PR%d with source registers r%d and r%d, is_memory_op = %b",
+                      i, dut.memory_reservation.RS[i].valid, dut.memory_reservation.RS[i].rd_s, dut.memory_reservation.RS[i].prd ,dut.memory_reservation.RS[i].rs1_s, dut.memory_reservation.RS[i].rs2_s, dut.memory_reservation.RS[i].is_memory_operation);
         end
 
     endtask
