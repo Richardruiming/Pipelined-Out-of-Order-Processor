@@ -3,22 +3,34 @@ module physical_regfile
     input   logic           clk,
     input   logic           rst,
     input   logic           regf_we,
+    input   logic           broardcast_valid,
     input   logic   [31:0]  rd_v,
-    input   logic   [5:0]   rs1_s, rs2_s, rd_s,
+    input   logic   [5:0]   rs1_s, rs2_s, rd_s, 
+    input   logic   [5:0]   renamed_reg, // this is the newly renamed register that should be marked as not ready
+    input   logic   [5:0]   broadcasted_reg, // newly broadcasted register that should be marked as ready
     output  logic   [31:0]  rs1_v, rs2_v
 );
 
     // this is essentially a basic reg file that has 64 entries
 
             logic   [31:0]  data [64];
+            logic           pr_ready[64];
 
     always_ff @(posedge clk) begin
         if (rst) begin
-            for (integer i = 0; i < 64; i++) begin
+            for (integer i = 0; i < 32; i++) begin
                 data[i] <= '0;
+                pr_ready[i] <= '1; // the first 32 registers marked as ready or else we are stalled from the first instruction
             end
-        end else if (regf_we) begin // don't care about writing to a0 anymore
-            data[rd_s] <= rd_v;
+            for (integer i = 32; i < 64; i++) begin
+                data[i] <= '0;
+                pr_ready[i] <= '0;
+            end
+        end else begin
+            if (broardcast_valid) pr_ready[broadcasted_reg] <= 1'b1;
+            if (regf_we) begin // don't care about writing to a0 anymore
+                data[rd_s] <= rd_v;
+            end
         end
     end
 

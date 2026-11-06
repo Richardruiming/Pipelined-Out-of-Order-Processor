@@ -56,10 +56,10 @@ import rv32i_types::*;
 
     // reservation station -> execute
     // logic              is_alu_operation;
-    logic              rs_broadcast_valid;
-    logic [5:0]        rs_broadcast_reg;
-    assign rs_broadcast_valid = 1'b0; // for now, because we don't have writeback yet
-    assign rs_broadcast_reg   = '0; 
+    logic              broadcast_valid;
+    logic [5:0]        broadcast_reg;
+    assign broadcast_valid = 1'b0; // for now, because we don't have writeback yet
+    assign broadcast_reg   = '0; 
     logic              rs_in_valid;
     instr_pkg          rs_instr_in, rs_instr_out;
     logic              rs_empty, rs_full, rs_out_valid;
@@ -198,8 +198,8 @@ import rv32i_types::*;
         .rst             (rst),
         .stall           (stall),
         .flush           (flush),
-        .broadcast_valid (rs_broadcast_valid),
-        .broadcast_reg   (rs_broadcast_reg),                            // 32'h00000013 is nop and we skip it so it doesn't fill up the RS
+        .broadcast_valid (broadcast_valid),
+        .broadcast_reg   (broadcast_reg),                            // 32'h00000013 is nop and we skip it so it doesn't fill up the RS
         .instr_in_valid  (rename_pkg.is_alu_operation && rename_pkg.instr != 32'h00000013), 
         .instr_in        (rename_pkg),
         .RS_empty        (rs_empty),
@@ -214,7 +214,7 @@ import rv32i_types::*;
         .stall           (stall),
         .flush           (flush),
         .broadcast_valid (),
-        .broadcast_reg   (rs_broadcast_reg),                            // 32'h00000013 is nop and we skip it so it doesn't fill up the RS
+        .broadcast_reg   (broadcast_reg),                            // 32'h00000013 is nop and we skip it so it doesn't fill up the RS
         .instr_in_valid  (rename_pkg.is_memory_operation), 
         .instr_in        (rename_pkg),
         .RS_empty        (),
