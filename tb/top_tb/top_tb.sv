@@ -314,6 +314,32 @@ dram_if dram(.clk(clk), .rst(rst));
 
     endtask
 
+    task automatic test_writeback();
+        logic [5:0] prd;
+        logic [3:0] rob_idx;
+
+        wait(dut.execute_pkg.valid == 1'b1);
+        @(negedge clk);
+
+        prd = dut.execute_pkg.prd;
+        rob_idx = dut.execute_pkg.rob_idx;
+
+        $display("Instruction = %h", dut.execute_pkg.instr);
+        $display("ALU result  = %h", dut.execute_pkg.aluout);
+        $display("rs1_v       = %h", dut.execute_pkg.rs1_v);
+        $display("rs2_v       = %h", dut.execute_pkg.rs2_v);
+        $display("Immediate   = %h", dut.execute_pkg.i_imm);
+        $display("ALU op      = %b", dut.execute_pkg.aluop);
+        $display("PR source 1 = %d", dut.execute_pkg.prs_1);
+
+        @(posedge clk);
+        @(negedge clk);
+
+        $display("prf[%d] value: %d", prd, dut.prf.data[prd]);
+        $display("prf ready: %b", dut.prf.pr_ready[prd]);
+        $display("ROB[%0d] complete: %b", rob_idx, dut.rob.mem[rob_idx].complete);
+    endtask
+
 
     initial begin
 
@@ -351,7 +377,9 @@ dram_if dram(.clk(clk), .rst(rst));
 
         // test_pready();
 
-        test_execute();
+        // test_execute();
+
+        test_writeback();
 
         $finish;
     end

@@ -61,8 +61,6 @@ import rv32i_types::*;
     logic              rename_valid;
     // logic [5:0]        renamed_reg;
     logic [5:0]        broadcast_reg;
-    assign broadcast_valid = 1'b0; // for now, because we don't have writeback yet
-    assign broadcast_reg   = '0; 
     logic              rs_in_valid;
     instr_pkg          rs_instr_in, rs_instr_out;
     logic              rs_empty, rs_full, rs_out_valid;
@@ -78,11 +76,6 @@ import rv32i_types::*;
     assign branch_taken = 1'b0; 
     assign stall = 1'b0; 
     assign rob_pop = 1'b0; 
-    assign rob_wb  = 1'b0;
-    assign wb_rob_idx = '0;
-    assign prf_we = 1'b0;
-    assign prd_v = '0;
-    assign prd_s = '0;
     //////////////////////////
 
     assign inst_queue_pop = !inst_queue_empty && !stall; 
@@ -311,6 +304,17 @@ import rv32i_types::*;
         .rs2_v(prs2_v),
         .prs1_ready(prs1_ready),
         .prs2_ready(prs2_ready)
+    );
+
+    writeback writeback (
+        .execute_pkg(execute_pkg),
+        .prf_we(prf_we),
+        .prd_s(prd_s),
+        .prd_v(prd_v),
+        .broadcast_valid(broadcast_valid),
+        .broadcast_reg(broadcast_reg),
+        .rob_wb(rob_wb),
+        .rob_wb_idx(wb_rob_idx)
     );
 
     assign fetch = !rst && !flush && !inst_queue_full;
