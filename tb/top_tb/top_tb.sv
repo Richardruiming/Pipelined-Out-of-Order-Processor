@@ -59,11 +59,11 @@ dram_if dram(.clk(clk), .rst(rst));
     task automatic show_queue(input int depth = 9);
         $display("DISPLAY QUEUE:");
         for (int i = 0; i < dut.inst_queue.QUEUE_DEPTH; i++) begin
-            // $display("%0d: %h", i, dut.inst_queue.mem[i]);
-            $display("queue entry %d: order = %d , pc = %h, inst = %h", i, dut.inst_queue.mem[i][71:64], dut.inst_queue.mem[i][63:32], dut.inst_queue.mem[i][31:0]);
+            $display("queue[%2d]: order = %3d, pc = %h, inst = %h%s%s", i, dut.inst_queue.mem[i][71:64], 
+                dut.inst_queue.mem[i][63:32], dut.inst_queue.mem[i][31:0],
+                (i == int'(dut.inst_queue.read_ptr))  ? "  <- head" : "",
+                (i == int'(dut.inst_queue.write_ptr)) ? "  <- tail" : "");
         end
-        // $display("read pointer: %b", dut.inst_queue.read_ptr);
-        // $display("write pointer: %b", dut.inst_queue.write_ptr);
     endtask
 
     // remember to comment out linebuffer and queue for this test
@@ -276,6 +276,50 @@ dram_if dram(.clk(clk), .rst(rst));
 
     endtask
 
+    task automatic cpu_snapshot();
+        logic [5:0] p;
+
+        $display("============================= CPU SNAPSHOT =================================");
+        $display("------------ FETCH --------------");
+        $display("fetch_pc = %h",dut.fetch_pc);
+
+        show_queue();
+
+        $display("------------------ DECODE -------------------");
+        $display("Instruction in decode stage: order = %0d, pc = %h, op = %s",
+            dut.decode_pkg.order, dut.decode_pkg.pc, dut.decode_pkg.op_ex.name());
+        $display("rd = x%0d (we = %b), rs1 = x%0d (uses = %b), rs2 = x%0d (uses = %b)",
+            dut.decode_pkg.rd_s, dut.decode_pkg.regf_we, dut.decode_pkg.rs1_s, dut.decode_pkg.uses_rs1,
+            dut.decode_pkg.rs2_s, dut.decode_pkg.uses_rs2);
+
+        $display("-------------- RENAME (instruction that just left rename) ---------------");
+        $display("order = %0d, pc = %h,, rob_idx = %0d", dut.rename_pkg.order, dut.rename_pkg.pc, dut.rename_pkg.rob_idx);
+        $display("rd:  x%0d -> p%0d", dut.rename_pkg.rd_s,  dut.rename_pkg.prd);
+        $display("rs1: x%0d -> p%0d (ready = %b)", dut.rename_pkg.rs1_s, dut.rename_pkg.prs_1, dut.prs1_ready);
+        $display("rs2: x%0d -> p%0d (ready = %b)", dut.rename_pkg.rs2_s, dut.rename_pkg.prs_2, dut.prs2_ready);
+
+        $display("----------- RAT -----------");
+        for (int i = 0; i < 32; i++) begin
+            p = dut.rename_stage.RAT[i].paddr;
+            $display("RAT[x%0d] = p%0d, RRAT = p%0d, prf[p%0d] = %h, ready = %b%s",
+                i, p, dut.rename_stage.RRAT[i].paddr, p, dut.prf.data[p], dut.prf.pr_ready[p],
+                (p != 6'(i)) ? "  (renamed)" : "");
+        end
+
+        $display("------------ PRF -------------");
+        for (int i = 0; i < 64; i++) begin
+            $display("p%0d: value = %h, ready = %b", i, dut.prf.data[i], dut.prf.pr_ready[i]);
+        end
+
+        $display("--- ROB (head = %0d, tail = %0d, count = %0d) ---", dut.rob.read_ptr, dut.rob.write_ptr, dut.rob.curr_count);
+        for (int i = 0; i < 16; i++) begin
+            $display("ROB[%2d]: valid = %b, complete = %b, pc = %h, x%0d -> p%0d, we = %b, op = %s",
+                i, dut.rob.mem[i].valid, dut.rob.mem[i].complete, dut.rob.mem[i].pc,dut.rob.mem[i].rd_addr, 
+                dut.rob.mem[i].rd_paddr, dut.rob.mem[i].regf_we, dut.rob.mem[i].op_type.name());
+        end
+        $display("=============================================================");
+    endtask
+
     task automatic test_pready ();
 
         int count = 0;
@@ -323,6 +367,8 @@ dram_if dram(.clk(clk), .rst(rst));
 
         prd = dut.execute_pkg.prd;
         rob_idx = dut.execute_pkg.rob_idx;
+
+        cpu_snapshot();
 
         $display("Instruction = %h", dut.execute_pkg.instr);
         $display("ALU result  = %h", dut.execute_pkg.aluout);
