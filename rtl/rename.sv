@@ -9,11 +9,12 @@ module rename
     input logic [3:0]   rob_tail_idx, // to populate rob_idx in decode pkg
     input logic [5:0]   free_reg,
     input  instr_pkg    decode_pkg,
-    output instr_pkg    rename_pkg
-    // output instr_pkg    rename_comb_pkg // output for ROB 
-                                           // wait cooper i'm gna comment this out because it is a
-                                           // direct combinational output that is just one clock cycle ahead of 
-                                           // rename_pkg 
+    output instr_pkg    rename_pkg,
+    output instr_pkg    rename_comb_pkg, // output for ROB, without it we have timing mismatch for rob_push
+    input logic       rrat_we, // commit stage ports, need to wb to rrat 
+    input logic [4:0] rrat_rd_addr,
+    input logic [5:0] rrat_rd_paddr,
+    output logic [5:0] old_preg
 
 );
 
@@ -22,6 +23,8 @@ module rename
     RAT_entry          RAT [0:31]; // speculative arch reg mapping 
     RAT_entry          RRAT [0:31]; // comitted arch reg mapping
     instr_pkg          rename_pkg_next; 
+
+    assign old_preg = RRAT[rrat_rd_addr].paddr; // old reg to free 
 
     always_comb begin 
         rename_pkg_next = decode_pkg;
@@ -44,6 +47,7 @@ module rename
             rename_pkg_next.prd = free_reg;
         end
 
+        rename_comb_pkg = rename_pkg_next;
     end
 
     always_ff @(posedge clk) begin
@@ -62,6 +66,9 @@ module rename
                     // $display("pc = %h, order = %d :RENAMING AR %d to PR p%d", decode_pkg.pc, decode_pkg.order, decode_pkg.rd_s, free_reg);
                     RAT[decode_pkg.rd_s].paddr <= free_reg;
                 end
+            end
+            if(rrat_we) begin // write new committed value to rrat 
+                RRAT[rrat_rd_addr].paddr <= rrat_rd_paddr;
             end
         end
     end

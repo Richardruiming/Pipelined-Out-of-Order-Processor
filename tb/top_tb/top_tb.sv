@@ -301,8 +301,8 @@ dram_if dram(.clk(clk), .rst(rst));
         $display("----------- RAT -----------");
         for (int i = 0; i < 32; i++) begin
             p = dut.rename_stage.RAT[i].paddr;
-            $display("RAT[x%0d] = p%0d, RRAT = p%0d, prf[p%0d] = %h, ready = %b%s",
-                i, p, dut.rename_stage.RRAT[i].paddr, p, dut.prf.data[p], dut.prf.pr_ready[p],
+            $display("RAT[x%0d] = p%0d, RRAT[x%0d] = p%0d, prf[p%0d] = %h, ready = %b%s",
+                i, p, i, dut.rename_stage.RRAT[i].paddr, p, dut.prf.data[p], dut.prf.pr_ready[p],
                 (p != 6'(i)) ? "  (renamed)" : "");
         end
 
@@ -390,9 +390,9 @@ dram_if dram(.clk(clk), .rst(rst));
     initial begin
 
         wait (rst == 1'b0);
-
-        #5;
+        @(negedge clk);
         $display("RESET");
+        cpu_snapshot();
         
         // downstream_and_linebuffer();
         // test_downstream();
@@ -425,7 +425,12 @@ dram_if dram(.clk(clk), .rst(rst));
 
         // test_execute();
 
-        test_writeback();
+        // test_writeback();
+
+        @(posedge clk iff dut.rob_pop);
+        @(negedge clk);
+
+        cpu_snapshot();
 
         $finish;
     end

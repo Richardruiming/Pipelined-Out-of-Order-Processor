@@ -53,7 +53,7 @@ import rv32i_types::*;
     logic             prs1_ready, prs2_ready;
     
     rob_entry          rob_din, rob_dout;
-    instr_pkg          decode_pkg, rename_pkg, dispatch_pkg, execute_pkg_in;
+    instr_pkg          decode_pkg, rename_pkg, rename_comb_pkg, dispatch_pkg, execute_pkg_in;
 
     // reservation station -> execute
     // logic              is_alu_operation;
@@ -70,12 +70,15 @@ import rv32i_types::*;
     logic [63:0]       ex_branch_order;
     logic [3:0]        ex_dmem_rmask, ex_dmem_wmask;
 
+    // commit 
+    logic       rrat_we; 
+    logic [4:0] rrat_rd_addr;
+    logic [5:0] rrat_rd_paddr;
+    logic [5:0] old_preg;
+
     ////// only for now //////
-    assign write_free = 1'b0;
-    assign write_reg = '0;
     assign branch_taken = 1'b0; 
     assign stall = 1'b0; 
-    assign rob_pop = 1'b0; 
     //////////////////////////
 
     assign inst_queue_pop = !inst_queue_empty && !stall; 
@@ -93,13 +96,13 @@ import rv32i_types::*;
     // fill in the next rob entry to be pushed in
     always_comb begin 
         rob_din = '0; // default
-        rob_din.valid = rename_pkg.valid;
+        rob_din.valid = rename_comb_pkg.valid;
         rob_din.complete = 1'b0;
-        rob_din.pc = rename_pkg.pc;
-        rob_din.rd_addr = rename_pkg.rd_s;
-        rob_din.rd_paddr = rename_pkg.prd;
-        rob_din.regf_we = rename_pkg.regf_we;
-        rob_din.op_type = rename_pkg.op_ex;
+        rob_din.pc = rename_comb_pkg.pc;
+        rob_din.rd_addr = rename_comb_pkg.rd_s;
+        rob_din.rd_paddr = rename_comb_pkg.prd;
+        rob_din.regf_we = rename_comb_pkg.regf_we;
+        rob_din.op_type = rename_comb_pkg.op_ex;
     end
 
     assign prs1_s = rs_instr_out.prs_1; // operand sources for inst leavin res. station
@@ -315,6 +318,20 @@ import rv32i_types::*;
         .broadcast_reg(broadcast_reg),
         .rob_wb(rob_wb),
         .rob_wb_idx(wb_rob_idx)
+    );
+
+    commit commit_stage(
+        .rst(rst),
+        .flush(flush),
+        .rob_empty(rob_empty),
+        .rob_dout(rob_dout),
+        .rob_pop(rob_pop),
+        .rrat_we(rrat_we),
+        .rrat_rd_addr(rrat_rd_addr),
+        .rrat_rd_paddr(rrat_rd_paddr),
+        .old_preg(old_preg),
+        .write_free(write_free),
+        .write_reg(write_reg)
     );
 
     assign fetch = !rst && !flush && !inst_queue_full;
