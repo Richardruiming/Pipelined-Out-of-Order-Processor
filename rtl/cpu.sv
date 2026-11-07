@@ -50,13 +50,16 @@ import rv32i_types::*;
     logic   [31:0]    prd_v;
     logic   [5:0]     prs1_s, prs2_s, prd_s;
     logic   [31:0]    prs1_v, prs2_v;
+    logic             prs1_ready, prs2_ready;
     
     rob_entry          rob_din, rob_dout;
-    instr_pkg          decode_pkg, rename_pkg;
+    instr_pkg          decode_pkg, rename_pkg, dispatch_pkg, execute_pkg_in;
 
     // reservation station -> execute
     // logic              is_alu_operation;
     logic              broadcast_valid;
+    logic              rename_valid;
+    // logic [5:0]        renamed_reg;
     logic [5:0]        broadcast_reg;
     assign broadcast_valid = 1'b0; // for now, because we don't have writeback yet
     assign broadcast_reg   = '0; 
@@ -77,6 +80,9 @@ import rv32i_types::*;
     assign rob_pop = 1'b0; 
     assign rob_wb  = 1'b0;
     assign wb_rob_idx = '0;
+    assign prf_we = 1'b0;
+    assign prd_v = '0;
+    assign prd_s = '0;
     //////////////////////////
 
     assign inst_queue_pop = !inst_queue_empty && !stall; 
@@ -101,6 +107,21 @@ import rv32i_types::*;
         rob_din.rd_paddr = rename_pkg.prd;
         rob_din.regf_we = rename_pkg.regf_we;
         rob_din.op_type = rename_pkg.op_ex;
+    end
+
+    assign prs1_s = rs_instr_out.prs_1; // operand sources for inst leavin res. station
+    assign prs2_s = rs_instr_out.prs_2;
+
+    always_comb begin // assign readiness to reservation station
+        dispatch_pkg = rename_pkg;
+        dispatch_pkg.prs1_ready = prs1_ready;
+        dispatch_pkg.prs2_ready = prs2_ready;
+    end
+
+    always_comb begin // assign operand values from prf 
+        execute_pkg_in = rs_instr_out;
+        execute_pkg_in.rs1_v = prs1_v;
+        execute_pkg_in.rs2_v = prs2_v;
     end
 
     rob rob (
@@ -200,8 +221,9 @@ import rv32i_types::*;
         .flush           (flush),
         .broadcast_valid (broadcast_valid),
         .broadcast_reg   (broadcast_reg),                            // 32'h00000013 is nop and we skip it so it doesn't fill up the RS
-        .instr_in_valid  (rename_pkg.is_alu_operation && rename_pkg.instr != 32'h00000013), 
-        .instr_in        (rename_pkg),
+        // .instr_in_valid  (rename_pkg.valid && rename_pkg.is_alu_operation && rename_pkg.instr != 32'h00000013), 
+        .instr_in_valid  (rename_pkg.valid && rename_pkg.is_alu_operation), // haven't handled nop in ROB yet 
+        .instr_in        (dispatch_pkg),
         .RS_empty        (rs_empty),
         .RS_full         (rs_full),
         .instr_out_valid (rs_out_valid),
@@ -215,8 +237,8 @@ import rv32i_types::*;
         .flush           (flush),
         .broadcast_valid (),
         .broadcast_reg   (broadcast_reg),                            // 32'h00000013 is nop and we skip it so it doesn't fill up the RS
-        .instr_in_valid  (rename_pkg.is_memory_operation), 
-        .instr_in        (rename_pkg),
+        .instr_in_valid  (rename_pkg.valid && rename_pkg.is_memory_operation), 
+        .instr_in        (dispatch_pkg),
         .RS_empty        (),
         .RS_full         (),
         .instr_out_valid (),
@@ -229,7 +251,7 @@ import rv32i_types::*;
         .flush           (flush),
         .stall           (stall),
         .instr_out_valid (rs_out_valid),
-        .input_pkg       (rs_instr_out),
+        .input_pkg       (execute_pkg_in),
         .execute_pkg     (execute_pkg),
         .branch_taken    (ex_branch_taken),
         .branch_target   (ex_branch_target),
@@ -240,19 +262,19 @@ import rv32i_types::*;
         .dmem_wdata      (ex_dmem_wdata)
     );
 
-    regfile register_file (
-        .clk     (clk),
-        .rst     (rst),
+    // regfile register_file (
+    //     .clk     (clk),
+    //     .rst     (rst),
 
-        .rs1_s   (rs1_s),
-        .rs2_s   (rs2_s),
-        .rs1_v   (rs1_v),
-        .rs2_v   (rs2_v),
+    //     .rs1_s   (rs1_s),
+    //     .rs2_s   (rs2_s),
+    //     .rs1_v   (rs1_v),
+    //     .rs2_v   (rs2_v),
 
-        .rd_s    (rd_s),
-        .rd_v    (rd_v),
-        .regf_we (regf_we)
-    );
+    //     .rd_s    (rd_s),
+    //     .rd_v    (rd_v),
+    //     .regf_we (regf_we)
+    // );
 
     decode decode_stage (
         .clk   (clk),
@@ -274,13 +296,21 @@ import rv32i_types::*;
         .clk(clk),
         .rst(rst),
 
+        .broadcast_valid(broadcast_valid),
+        .renamed_valid(read_free),
+        .renamed_reg(free_reg),
+        .broadcasted_reg(broadcast_reg),
         .regf_we(prf_we),
         .rd_v(prd_v),
         .rs1_s(prs1_s),
         .rs2_s(prs2_s),
+        .rs1_s_ready(rename_pkg.prs_1),
+        .rs2_s_ready(rename_pkg.prs_2),
         .rd_s(prd_s),
         .rs1_v(prs1_v),
-        .rs2_v(prs2_v)
+        .rs2_v(prs2_v),
+        .prs1_ready(prs1_ready),
+        .prs2_ready(prs2_ready)
     );
 
     assign fetch = !rst && !flush && !inst_queue_full;

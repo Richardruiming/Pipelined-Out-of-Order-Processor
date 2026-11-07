@@ -22,6 +22,8 @@ module execute
     logic        ex_mem_op;
     logic [1:0]  mem_off;
 
+    logic [31:0] alu_a, alu_b;
+
     assign branch_order = input_pkg.order;
     
     logic signed   [31:0] as;
@@ -29,10 +31,20 @@ module execute
     logic unsigned [31:0] au;
     logic unsigned [31:0] bu;
 
-    assign as =   signed'(input_pkg.a);
-    assign bs =   signed'(input_pkg.b);
-    assign au = unsigned'(input_pkg.a);
-    assign bu = unsigned'(input_pkg.b);
+    // we can't use input_pkg.a and b, use rs1_v and rs2_v
+    always_comb begin
+        alu_a = input_pkg.rs1_v;
+        alu_b = input_pkg.rs2_v;
+
+        if(input_pkg.opcode == op_b_imm) begin // imm
+            alu_b = input_pkg.i_imm;
+        end
+    end
+
+    assign as =   signed'(alu_a);
+    assign bs =   signed'(alu_b);
+    assign au = unsigned'(alu_a);
+    assign bu = unsigned'(alu_b);
 
     always_comb begin 
         unique case (input_pkg.aluop)
@@ -120,27 +132,10 @@ module execute
             execute_pkg <= '0;
         end
         else if (!stall) begin
-            execute_pkg <= '0;
-            execute_pkg.instr        <= input_pkg.instr;
-            execute_pkg.pc          <= input_pkg.pc;
-            execute_pkg.order       <= input_pkg.order;
-            execute_pkg.rd_s        <= input_pkg.rd_s;
-            execute_pkg.regf_we     <= input_pkg.regf_we;
-            execute_pkg.aluout      <= ex_result;
-            execute_pkg.br_en       <= branch_taken;
-            execute_pkg.branch_target <= branch_target;
-            execute_pkg.mem_rmask   <= input_pkg.mem_rmask << mem_off;
-            execute_pkg.mem_wmask   <= input_pkg.mem_wmask << mem_off;
-            execute_pkg.valid       <= input_pkg.valid;
-            execute_pkg.pc_wdata    <= next_pc;
-            execute_pkg.rs1_s       <= input_pkg.rs1_s;
-            execute_pkg.rs2_s       <= input_pkg.rs2_s;
-            execute_pkg.rs1_v       <= input_pkg.rs1_v;
-            execute_pkg.rs2_v       <= input_pkg.rs2_v;
-            execute_pkg.mem_wdata   <= input_pkg.rs2_v << {mem_off, 3'b000}; //we shift by byte which is 8 bits
-            execute_pkg.funct3      <= input_pkg.funct3;
-            execute_pkg.is_load     <= input_pkg.is_load;
-            execute_pkg.is_store    <= input_pkg.is_store;
+            execute_pkg <= input_pkg;
+
+            execute_pkg.aluout <= ex_result;
+            execute_pkg.valid <= input_pkg.valid && instr_out_valid;
         end
     end
 endmodule

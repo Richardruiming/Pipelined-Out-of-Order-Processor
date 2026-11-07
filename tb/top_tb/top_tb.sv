@@ -276,6 +276,44 @@ dram_if dram(.clk(clk), .rst(rst));
 
     endtask
 
+    task automatic test_pready ();
+
+        int count = 0;
+        logic [5:0] allocated_reg;
+
+        while(count < 4) begin
+            @(negedge clk);
+
+            if(dut.read_free) begin
+                allocated_reg = dut.free_reg;
+                @(posedge clk);
+                @(negedge clk);
+
+                if(dut.prf.pr_ready[allocated_reg] != 1'b0) begin
+                    $fatal("[PRF Test] fail, %d reg didn't clear pr_ready bit", allocated_reg);
+                end
+                $display("[PRF Test] passed, %d reg ready bit cleared", allocated_reg);
+                count++;
+            end
+        end
+
+    endtask
+
+    task automatic test_execute();
+
+        wait(dut.execute_pkg.valid == 1'b1);
+        @(negedge clk);
+
+        $display("Instruction = %h", dut.execute_pkg.instr);
+        $display("ALU result  = %h", dut.execute_pkg.aluout);
+        $display("rs1_v       = %h", dut.execute_pkg.rs1_v);
+        $display("rs2_v       = %h", dut.execute_pkg.rs2_v);
+        $display("Immediate   = %h", dut.execute_pkg.i_imm);
+        $display("ALU op      = %b", dut.execute_pkg.aluop);
+        $display("PR source 1 = %d", dut.execute_pkg.prs_1);
+
+    endtask
+
 
     initial begin
 
@@ -309,7 +347,11 @@ dram_if dram(.clk(clk), .rst(rst));
         // show_RAT();
         // show_rob();
 
-        reservation_to_alu();
+        // reservation_to_alu();
+
+        // test_pready();
+
+        test_execute();
 
         $finish;
     end

@@ -3,18 +3,24 @@ module physical_regfile
     input   logic           clk,
     input   logic           rst,
     input   logic           regf_we,
-    input   logic           broardcast_valid,
+    input   logic           broadcast_valid,
     input   logic   [31:0]  rd_v,
     input   logic   [5:0]   rs1_s, rs2_s, rd_s, 
+    input   logic   [5:0]   rs1_s_ready, rs2_s_ready, // read ready during rename, but values during dispatch, so make 2 diff. source reg signals 
     input   logic   [5:0]   renamed_reg, // this is the newly renamed register that should be marked as not ready
+    input   logic           renamed_valid,
     input   logic   [5:0]   broadcasted_reg, // newly broadcasted register that should be marked as ready
-    output  logic   [31:0]  rs1_v, rs2_v
+    output  logic   [31:0]  rs1_v, rs2_v,
+    output  logic           prs1_ready, prs2_ready // expose rest of cpu to ready signals 
 );
 
     // this is essentially a basic reg file that has 64 entries
 
             logic   [31:0]  data [64];
             logic           pr_ready[64];
+
+    assign prs1_ready = pr_ready[rs1_s_ready]; // ready outputs
+    assign prs2_ready = pr_ready[rs2_s_ready];
 
     always_ff @(posedge clk) begin
         if (rst) begin
@@ -27,8 +33,9 @@ module physical_regfile
                 pr_ready[i] <= '0;
             end
         end else begin
-            if (broardcast_valid) pr_ready[broadcasted_reg] <= 1'b1;
-            if (regf_we) begin // don't care about writing to a0 anymore
+            if (broadcast_valid) pr_ready[broadcasted_reg] <= 1'b1;
+            if (renamed_valid) pr_ready[renamed_reg] <= 1'b0; // clear ready signal for newly allocated preg
+            if (regf_we && rd_s != 6'd0) begin // don't write to p0 since p0 -> a0
                 data[rd_s] <= rd_v;
             end
         end
