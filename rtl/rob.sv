@@ -13,7 +13,8 @@ import rv32i_types::*;
 
     output logic [3:0] tail_idx,
     input  logic       wb,
-    input  logic [3:0] wb_rob_idx
+    input  logic [3:0] wb_rob_idx,
+    input  rob_entry   wb_din // result fields (RVFI info) written at writeback
 
 );
    
@@ -62,6 +63,15 @@ import rv32i_types::*;
             endcase
             if(wb && mem[wb_rob_idx].valid && !(do_push && wb_rob_idx == write_ptr) && !(do_pop && wb_rob_idx == read_ptr)) begin // wb only if not modifying spot
                 mem[wb_rob_idx].complete <= 1'b1;
+                mem[wb_rob_idx].rs1_v <= wb_din.rs1_v;
+                mem[wb_rob_idx].rs2_v <= wb_din.rs2_v;
+                mem[wb_rob_idx].rd_wdata <= wb_din.rd_wdata;
+                mem[wb_rob_idx].pc_wdata <= wb_din.pc_wdata;
+                mem[wb_rob_idx].mem_addr <= wb_din.mem_addr;
+                mem[wb_rob_idx].mem_rmask <= wb_din.mem_rmask;
+                mem[wb_rob_idx].mem_wmask <= wb_din.mem_wmask;
+                mem[wb_rob_idx].mem_rdata <= wb_din.mem_rdata;
+                mem[wb_rob_idx].mem_wdata <= wb_din.mem_wdata;
             end
         end
     end

@@ -72,7 +72,7 @@ typedef struct packed {
     logic [31:0] pc_wdata; 
     logic [31:0] mem_wdata;
     logic [31:0] mem_rdata;
-
+    logic [31:0] mem_addr;
     logic [31:0] mem_data;
     logic        mem_to_reg;
 
@@ -93,6 +93,19 @@ typedef struct packed { // entries into ROB
 
     logic regf_we;
     operation op_type;
+
+    logic [31:0] instr;
+    logic [4:0]  rs1_s;
+    logic [4:0]  rs2_s;
+    logic [31:0] rs1_v;
+    logic [31:0] rs2_v;
+    logic [31:0] rd_wdata;
+    logic [31:0] pc_wdata;
+    logic [31:0] mem_addr;
+    logic [3:0]  mem_rmask;
+    logic [3:0]  mem_wmask;
+    logic [31:0] mem_rdata;
+    logic [31:0] mem_wdata;
 
 } rob_entry;
 

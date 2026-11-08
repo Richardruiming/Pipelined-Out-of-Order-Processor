@@ -103,6 +103,24 @@ import rv32i_types::*;
         rob_din.rd_paddr = rename_comb_pkg.prd;
         rob_din.regf_we = rename_comb_pkg.regf_we;
         rob_din.op_type = rename_comb_pkg.op_ex;
+        rob_din.instr = rename_comb_pkg.instr;
+        rob_din.rs1_s = rename_comb_pkg.uses_rs1 ? rename_comb_pkg.rs1_s : 5'd0;
+        rob_din.rs2_s = rename_comb_pkg.uses_rs2 ? rename_comb_pkg.rs2_s : 5'd0;
+    end
+
+    // result info captured into the ROB when an instruction finishes execute (used for RVFI at commit)
+    rob_entry rob_wb_din;
+    always_comb begin
+        rob_wb_din = '0;
+        rob_wb_din.rs1_v = execute_pkg.uses_rs1 ? execute_pkg.rs1_v : 32'd0;
+        rob_wb_din.rs2_v = execute_pkg.uses_rs2 ? execute_pkg.rs2_v : 32'd0;
+        rob_wb_din.rd_wdata = (execute_pkg.regf_we && execute_pkg.rd_s != 5'd0) ? execute_pkg.aluout : 32'd0;
+        rob_wb_din.pc_wdata = execute_pkg.pc_wdata;
+        rob_wb_din.mem_addr = execute_pkg.mem_addr;
+        rob_wb_din.mem_rmask = execute_pkg.mem_rmask;
+        rob_wb_din.mem_wmask = execute_pkg.mem_wmask;
+        rob_wb_din.mem_rdata = execute_pkg.mem_rdata;
+        rob_wb_din.mem_wdata = execute_pkg.mem_wdata;
     end
 
     assign prs1_s = rs_instr_out.prs_1; // operand sources for inst leavin res. station
@@ -134,7 +152,8 @@ import rv32i_types::*;
 
         .tail_idx(rob_tail_idx),
         .wb(rob_wb),
-        .wb_rob_idx(wb_rob_idx)
+        .wb_rob_idx(wb_rob_idx),
+        .wb_din(rob_wb_din)
 
     );
 
@@ -333,6 +352,17 @@ import rv32i_types::*;
         .write_free(write_free),
         .write_reg(write_reg)
     );
+
+    // RVFI: one instruction reported per ROB pop (in-order commit)
+    logic [63:0] rvfi_order;
+    always_ff @(posedge clk) begin
+        if (rst) rvfi_order <= '0;
+        else if (rob_pop) rvfi_order <= rvfi_order + 64'd1;
+    end
+    logic        rvfi_valid;
+    logic [4:0]  rvfi_rd_addr;
+    assign rvfi_valid   = rob_pop;
+    assign rvfi_rd_addr = rob_dout.regf_we ? rob_dout.rd_addr : 5'd0;
 
     assign fetch = !rst && !flush && !inst_queue_full;
     assign inst_queue_push = lb_resp && fetch; // only push if we have a new inst. and queue is not full 

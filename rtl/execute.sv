@@ -135,6 +135,11 @@ module execute
             execute_pkg <= input_pkg;
 
             execute_pkg.aluout <= ex_result;
+            execute_pkg.pc_wdata <= next_pc;
+            execute_pkg.mem_addr <= dmem_addr;
+            execute_pkg.mem_rmask <= dmem_rmask;
+            execute_pkg.mem_wmask <= dmem_wmask;
+            execute_pkg.mem_wdata <= dmem_wdata;
             execute_pkg.valid <= input_pkg.valid && instr_out_valid;
         end
     end
