@@ -389,10 +389,10 @@ dram_if dram(.clk(clk), .rst(rst));
 
     initial begin
 
-        wait (rst == 1'b0);
-        @(negedge clk);
-        $display("RESET");
-        cpu_snapshot();
+        // wait (rst == 1'b0);
+        // @(negedge clk);
+        // $display("RESET");
+        // cpu_snapshot();
         
         // downstream_and_linebuffer();
         // test_downstream();
@@ -427,12 +427,12 @@ dram_if dram(.clk(clk), .rst(rst));
 
         // test_writeback();
 
-        @(posedge clk iff dut.rob_pop);
-        @(negedge clk);
+        // @(posedge clk iff dut.rob_pop);
+        // @(negedge clk);
 
-        cpu_snapshot();
+        // cpu_snapshot();
 
-        $finish;
+        // $finish;
     end
 
     always @(posedge clk) begin

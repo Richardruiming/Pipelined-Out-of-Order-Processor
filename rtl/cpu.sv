@@ -64,6 +64,7 @@ import rv32i_types::*;
     logic              rs_in_valid;
     instr_pkg          rs_instr_in, rs_instr_out;
     logic              rs_empty, rs_full, rs_out_valid;
+    logic              mem_rs_full;
     instr_pkg          execute_pkg;
     logic              ex_branch_taken;
     logic [31:0]       ex_branch_target, ex_dmem_addr, ex_dmem_wdata;
@@ -76,9 +77,11 @@ import rv32i_types::*;
     logic [5:0] rrat_rd_paddr;
     logic [5:0] old_preg;
 
+    logic needs_phys_reg;
+    logic stall_rob, stall_rs, stall_free;
+
     ////// only for now //////
     assign branch_taken = 1'b0; 
-    assign stall = 1'b0; 
     //////////////////////////
 
     assign inst_queue_pop = !inst_queue_empty && !stall; 
@@ -92,6 +95,15 @@ import rv32i_types::*;
 
     // get next free reg ONLY on rob push signal and when dest reg is real and written to
     assign read_free = rob_push && decode_pkg.regf_we && (decode_pkg.rd_s != 5'd0); 
+
+    // use this for stalling logic 
+    assign needs_phys_reg = decode_pkg.valid && decode_pkg.regf_we && (decode_pkg.rd_s != 5'd0);
+
+    assign stall_rob = rob_full; // stall rob if it is full
+    assign stall_free = needs_phys_reg && free_list_empty; // stall if no avail. phys registers 
+    assign stall_rs = (decode_pkg.is_alu_operation && rs_full) || (decode_pkg.is_memory_operation && mem_rs_full); // stall if res. station full
+
+    assign stall = stall_rob || stall_free || stall_rs; 
 
     // fill in the next rob entry to be pushed in
     always_comb begin 
@@ -255,7 +267,7 @@ import rv32i_types::*;
         .instr_in_valid  (rename_pkg.valid && rename_pkg.is_memory_operation), 
         .instr_in        (dispatch_pkg),
         .RS_empty        (),
-        .RS_full         (),
+        .RS_full         (mem_rs_full),
         .instr_out_valid (),
         .instr_out       ()
     );
@@ -276,6 +288,23 @@ import rv32i_types::*;
         .dmem_wmask      (ex_dmem_wmask),
         .dmem_wdata      (ex_dmem_wdata)
     );
+
+    DW_div #(
+        .a_width(32),
+        .b_width(32),
+        .tc_mode(1),
+        .num_cyc(16),
+        .rst_mode(0),
+        .input_mode(1),
+        .output_mode(1),
+        .early_start(0)
+    ) divider (
+        .clk(clk),
+        .rst_n(~rst),
+        .hold(1'b0),
+        .start(div_start),
+        .a()
+    )
 
     // regfile register_file (
     //     .clk     (clk),
