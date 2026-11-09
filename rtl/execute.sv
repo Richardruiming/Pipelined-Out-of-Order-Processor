@@ -18,11 +18,11 @@ module execute
 
     logic [31:0] alu_a, alu_b;
 
-    // RV32M (mul/div/rem): opcode OP with funct7 = 0000001
-    logic               is_m;
-    logic [31:0]        m_result;
-    logic signed [63:0] mul_ss, mul_su;
-    logic        [63:0] mul_uu;
+    // // RV32M (mul/div/rem): opcode OP with funct7 = 0000001
+    // logic               is_m;
+    // logic [31:0]        m_result;
+    // logic signed [63:0] mul_ss, mul_su;
+    // logic        [63:0] mul_uu;
 
     assign branch_order = input_pkg.order;
     
@@ -46,33 +46,33 @@ module execute
     assign au = unsigned'(alu_a);
     assign bu = unsigned'(alu_b);
 
-    assign is_m = (input_pkg.opcode == op_b_reg) && (input_pkg.funct7 == 7'b0000001);
+    // assign is_m = (input_pkg.opcode == op_b_reg) && (input_pkg.funct7 == 7'b0000001);
 
-    assign mul_ss = signed'({{32{alu_a[31]}}, alu_a}) * signed'({{32{alu_b[31]}}, alu_b});
-    assign mul_su = signed'({{32{alu_a[31]}}, alu_a}) * signed'({32'b0, alu_b});
-    assign mul_uu = {32'b0, alu_a} * {32'b0, alu_b};
+    // assign mul_ss = signed'({{32{alu_a[31]}}, alu_a}) * signed'({{32{alu_b[31]}}, alu_b});
+    // assign mul_su = signed'({{32{alu_a[31]}}, alu_a}) * signed'({32'b0, alu_b});
+    // assign mul_uu = {32'b0, alu_a} * {32'b0, alu_b};
 
-    always_comb begin
-        unique case (input_pkg.funct3)
-            3'b000: m_result = mul_ss[31:0];                    
-            3'b001: m_result = mul_ss[63:32];                   
-            3'b010: m_result = mul_su[63:32];                   
-            3'b011: m_result = mul_uu[63:32];                   
-            3'b100: begin
-                if (alu_b == 32'd0) m_result = 32'hffffffff;
-                else if (alu_a == 32'h80000000 && alu_b == 32'hffffffff) m_result = 32'h80000000;
-                else m_result = 32'(as / bs);
-            end
-            3'b101: m_result = (alu_b == 32'd0) ? 32'hffffffff : (au / bu); 
-            3'b110: begin
-                if (alu_b == 32'd0) m_result = alu_a;
-                else if (alu_a == 32'h80000000 && alu_b == 32'hffffffff) m_result = 32'd0;
-                else m_result = 32'(as % bs);
-            end
-            3'b111: m_result = (alu_b == 32'd0) ? alu_a : (au % bu);
-            default: m_result = '0;
-        endcase
-    end
+    // always_comb begin
+    //     unique case (input_pkg.funct3)
+    //         3'b000: m_result = mul_ss[31:0];                    
+    //         3'b001: m_result = mul_ss[63:32];                   
+    //         3'b010: m_result = mul_su[63:32];                   
+    //         3'b011: m_result = mul_uu[63:32];                   
+    //         3'b100: begin
+    //             if (alu_b == 32'd0) m_result = 32'hffffffff;
+    //             else if (alu_a == 32'h80000000 && alu_b == 32'hffffffff) m_result = 32'h80000000;
+    //             else m_result = 32'(as / bs);
+    //         end
+    //         3'b101: m_result = (alu_b == 32'd0) ? 32'hffffffff : (au / bu); 
+    //         3'b110: begin
+    //             if (alu_b == 32'd0) m_result = alu_a;
+    //             else if (alu_a == 32'h80000000 && alu_b == 32'hffffffff) m_result = 32'd0;
+    //             else m_result = 32'(as % bs);
+    //         end
+    //         3'b111: m_result = (alu_b == 32'd0) ? alu_a : (au % bu);
+    //         default: m_result = '0;
+    //     endcase
+    // end
 
     always_comb begin 
         unique case (input_pkg.aluop)
@@ -107,7 +107,7 @@ module execute
 
         unique case (input_pkg.op_ex)
             ex_alu: begin
-                ex_result = is_m ? m_result : (input_pkg.is_slt ? {31'b0, br_en} : aluout);
+                ex_result = input_pkg.is_slt ? {31'b0, br_en} : aluout;
             end
             ex_branch: begin
                 branch_taken  = br_en;
@@ -142,7 +142,7 @@ module execute
     end
     
     always_ff @(posedge clk) begin
-        if (rst) begin
+        if (rst || flush) begin
             execute_pkg <= '0;
         end
         else if (!stall) begin

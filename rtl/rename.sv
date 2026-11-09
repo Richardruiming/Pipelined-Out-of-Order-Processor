@@ -3,7 +3,6 @@ module rename
 (
     input logic         clk,
     input logic         rst,
-    input logic         stall,
     input logic         flush,
     input logic         rob_push,
     input logic [3:0]   rob_tail_idx, // to populate rob_idx in decode pkg

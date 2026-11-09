@@ -409,14 +409,24 @@ dram_if dram(.clk(clk), .rst(rst));
 
         // test_execute();
 
-        test_writeback();
+        // test_writeback();
 
-        // @(posedge clk iff dut.rob_pop);
-        // @(negedge clk);
+        @(posedge clk iff dut.rob_pop);
+        @(negedge clk);
+        @(posedge clk iff dut.rob_pop);
+        @(negedge clk);
+        @(posedge clk iff dut.rob_pop);
+        @(negedge clk);
+        @(posedge clk iff dut.rob_pop);
+        @(negedge clk);
+        @(posedge clk iff dut.rob_pop);
+        @(negedge clk);
+        @(posedge clk iff dut.rob_pop);
+        @(negedge clk);
 
-        // cpu_snapshot();
+        cpu_snapshot();
 
-        $finish;
+        // $finish;
     end
 
     always @(posedge clk) begin

@@ -16,6 +16,12 @@ typedef enum logic [2:0] {
     ex_auipc
 } operation;
 
+typedef enum logic [1:0] {
+    IDLE,
+    RUNNING,
+    RESULT
+} mul_div_state_t;
+
 typedef struct packed {
     logic [31:0] instr;
     logic [31:0] pc;
@@ -79,6 +85,10 @@ typedef struct packed {
     // these logic determine which reservation the instruction is going to
     logic        is_alu_operation;
     logic        is_memory_operation;
+
+    // for multiplication and division
+    logic        is_mul;
+    logic        is_div;
     
 } instr_pkg;
 

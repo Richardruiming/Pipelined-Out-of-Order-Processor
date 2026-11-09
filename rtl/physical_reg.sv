@@ -11,8 +11,10 @@ module physical_regfile
     input   logic           renamed_valid,
     input   logic   [5:0]   broadcasted_reg, // newly broadcasted register that should be marked as ready
     input   logic   [5:0]   mrs1_s, mrs2_s, // second read port pair from memory operations
+    input   logic   [5:0]   mul_rs1_s, mul_rs2_s, // who would have guessed it, another read port for mul/div
     output  logic   [31:0]  rs1_v, rs2_v,
     output  logic   [31:0]  mrs1_v, mrs2_v,
+    output  logic   [31:0]  mul_rs1_v, mul_rs2_v,
     output  logic           prs1_ready, prs2_ready // expose rest of cpu to ready signals 
 );
 
@@ -55,6 +57,8 @@ module physical_regfile
         rs2_v = (regf_we && (rs2_s == rd_s)) ? rd_v : data[rs2_s];
         mrs1_v = (regf_we && (mrs1_s == rd_s)) ? rd_v : data[mrs1_s];
         mrs2_v = (regf_we && (mrs2_s == rd_s)) ? rd_v : data[mrs2_s];
+        mul_rs1_v = (regf_we && (mul_rs1_s == rd_s)) ? rd_v : data[mul_rs1_s];
+        mul_rs2_v = (regf_we && (mul_rs2_s == rd_s)) ? rd_v : data[mul_rs2_s];
     end
 
 endmodule

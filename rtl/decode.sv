@@ -63,6 +63,8 @@ module decode
         decode_pkg_next.opcode = opcode;
         decode_pkg_next.is_alu_operation = 1'b0;
         decode_pkg_next.is_memory_operation = 1'b0;
+        decode_pkg_next.is_mul = 1'b0;
+        decode_pkg_next.is_div = 1'b0;
         
 
         unique case (opcode)
@@ -227,40 +229,50 @@ module decode
                 decode_pkg_next.uses_rs1 = 1'b1;
                 decode_pkg_next.uses_rs2 = 1'b1;
                 decode_pkg_next.renamed  = 1'b1;
-                decode_pkg_next.is_alu_operation = 1'b1;
-
-                unique case (funct3)
-
-                    arith_f3_slt: begin
-                        decode_pkg_next.cmpop  = branch_f3_blt;
-                        decode_pkg_next.is_slt = 1'b1; 
+                
+                // decode mul/div
+                if(funct7 == 7'b0000001) begin
+                    if(funct3[2] == 1'b0) begin
+                        decode_pkg_next.is_mul = 1'b1;
                     end
-
-                    arith_f3_sltu: begin
-                        decode_pkg_next.cmpop  = branch_f3_bltu;
-                        decode_pkg_next.is_slt = 1'b1; 
+                    else begin
+                        decode_pkg_next.is_div = 1'b1;
                     end
+                end
+                else begin
+                    decode_pkg_next.is_alu_operation = 1'b1;
+                    unique case (funct3)
 
-                    arith_f3_sr: begin
-                        if (funct7[5])
-                            decode_pkg_next.aluop = alu_op_sra;
-                        else
-                            decode_pkg_next.aluop = alu_op_srl;
-                    end
+                        arith_f3_slt: begin
+                            decode_pkg_next.cmpop  = branch_f3_blt;
+                            decode_pkg_next.is_slt = 1'b1; 
+                        end
 
-                    arith_f3_add: begin
-                        if (funct7[5])
-                            decode_pkg_next.aluop = alu_op_sub;
-                        else
-                            decode_pkg_next.aluop = alu_op_add;
-                    end
+                        arith_f3_sltu: begin
+                            decode_pkg_next.cmpop  = branch_f3_bltu;
+                            decode_pkg_next.is_slt = 1'b1; 
+                        end
 
-                    default: begin
-                        decode_pkg_next.aluop = funct3;
-                    end
+                        arith_f3_sr: begin
+                            if (funct7[5])
+                                decode_pkg_next.aluop = alu_op_sra;
+                            else
+                                decode_pkg_next.aluop = alu_op_srl;
+                        end
 
-                endcase
+                        arith_f3_add: begin
+                            if (funct7[5])
+                                decode_pkg_next.aluop = alu_op_sub;
+                            else
+                                decode_pkg_next.aluop = alu_op_add;
+                        end
 
+                        default: begin
+                            decode_pkg_next.aluop = funct3;
+                        end
+
+                    endcase
+                end
             end
             default: begin
                 decode_pkg_next.is_alu_operation = 1'b0;

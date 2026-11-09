@@ -85,6 +85,20 @@ import rv32i_types::*;
     logic needs_phys_reg;
     logic stall_rob, stall_rs, stall_free;
 
+    // mul/div signals
+    logic mul_div_rs_full;
+    logic mul_div_rs_out_valid;
+    instr_pkg mul_div_rs_out;
+
+    logic mul_div_busy;
+    logic mul_div_result_valid;
+    logic mul_div_grant;
+    instr_pkg mul_div_pkg;
+
+    instr_pkg mul_div_pkg_in;
+
+    logic [31:0] m_rs1_v, m_rs2_v;
+
     ////// only for now //////
     assign branch_taken = 1'b0; 
     //////////////////////////
@@ -106,7 +120,9 @@ import rv32i_types::*;
 
     assign stall_rob = rob_full; // stall rob if it is full
     assign stall_free = needs_phys_reg && free_list_empty; // stall if no avail. phys registers 
-    assign stall_rs = (decode_pkg.is_alu_operation && rs_full) || (decode_pkg.is_memory_operation && mem_rs_full); // stall if res. station full
+    assign stall_rs = (decode_pkg.is_alu_operation && rs_full) || 
+                      (decode_pkg.is_memory_operation && mem_rs_full) ||
+                      ((decode_pkg.is_mul || decode_pkg.is_div) && mul_div_rs_full); // stall if res. station full
 
     assign stall = stall_rob || stall_free || stall_rs; 
 
@@ -153,6 +169,12 @@ import rv32i_types::*;
         execute_pkg_in = rs_instr_out;
         execute_pkg_in.rs1_v = prs1_v;
         execute_pkg_in.rs2_v = prs2_v;
+    end
+
+    always_comb begin // mul/div package 
+        mul_div_pkg_in = mul_div_rs_out;
+        mul_div_pkg_in.rs1_v = m_rs1_v;
+        mul_div_pkg_in.rs2_v = m_rs2_v;
     end
 
     rob rob (
@@ -261,6 +283,22 @@ import rv32i_types::*;
         .instr_out       (rs_instr_out)
     );
 
+    reservation_station mul_div_reservation (
+        .clk(clk),
+        .rst(rst),
+        .stall(1'b0),
+        .flush(flush),
+        .broadcast_valid(broadcast_valid),
+        .broadcast_reg(broadcast_reg),
+        .issue_hold(mul_div_busy || mul_div_rs_out_valid),
+        .instr_in_valid(rename_pkg.valid && (rename_pkg.is_mul || rename_pkg.is_div)),
+        .instr_in(dispatch_pkg),
+        .RS_empty(),
+        .RS_full(mul_div_rs_full),
+        .instr_out_valid(mul_div_rs_out_valid),
+        .instr_out(mul_div_rs_out)
+    );
+
     reservation_station #(.IN_ORDER(1)) memory_reservation (
         .clk             (clk),
         .rst             (rst),
@@ -283,9 +321,25 @@ import rv32i_types::*;
         mem_op_in.rs2_v = mprs2_v;
     end
 
-    assign mem_grant = !execute_pkg.valid;
-    assign wb_pkg    = execute_pkg.valid ? execute_pkg : mem_pkg; // alu takes priority, I assume? maybe
-                                                                  // so memory output has to stall
+    // multiplex writeback 
+    always_comb begin
+        wb_pkg = 1'b0;
+
+        mem_grant = 1'b0;
+        mul_div_grant = 1'b0;
+
+        if(execute_pkg.valid) begin
+            wb_pkg = execute_pkg;
+        end
+        else if(mem_pkg.valid) begin
+            wb_pkg = mem_pkg;
+            mem_grant = 1'b1;
+        end
+        else if(mul_div_pkg.valid) begin
+            wb_pkg = mul_div_pkg;
+            mul_div_grant = 1'b1;
+        end
+    end
 
     memory_operation memory_stage (
         .clk      (clk),
@@ -312,36 +366,16 @@ import rv32i_types::*;
         .branch_order    (ex_branch_order)
     );
 
-    // DW_div #(
-    //     .a_width(32),
-    //     .b_width(32),
-    //     .tc_mode(1),
-    //     .num_cyc(16),
-    //     .rst_mode(0),
-    //     .input_mode(1),
-    //     .output_mode(1),
-    //     .early_start(0)
-    // ) divider (
-    //     .clk(clk),
-    //     .rst_n(~rst),
-    //     .hold(1'b0),
-    //     .start(div_start),
-    //     .a()
-    // )
-
-    // regfile register_file (
-    //     .clk     (clk),
-    //     .rst     (rst),
-
-    //     .rs1_s   (rs1_s),
-    //     .rs2_s   (rs2_s),
-    //     .rs1_v   (rs1_v),
-    //     .rs2_v   (rs2_v),
-
-    //     .rd_s    (rd_s),
-    //     .rd_v    (rd_v),
-    //     .regf_we (regf_we)
-    // );
+    mul_div_unit mul_div_stage(
+        .clk(clk),
+        .rst(rst),
+        .flush(flush),
+        .in_valid(mul_div_rs_out_valid),
+        .in_pkg(mul_div_pkg_in),
+        .grant(mul_div_grant),
+        .busy(mul_div_busy),
+        .result_pkg(mul_div_pkg)
+    );
 
     decode decode_stage (
         .clk   (clk),
@@ -380,6 +414,10 @@ import rv32i_types::*;
         .mrs2_v(mprs2_v),
         .rs1_v(prs1_v),
         .rs2_v(prs2_v),
+        .mul_rs1_s(mul_div_rs_out.prs_1),
+        .mul_rs2_s(mul_div_rs_out.prs_2),
+        .mul_rs1_v(m_rs1_v),
+        .mul_rs2_v(m_rs2_v),
         .prs1_ready(prs1_ready),
         .prs2_ready(prs2_ready)
     );
