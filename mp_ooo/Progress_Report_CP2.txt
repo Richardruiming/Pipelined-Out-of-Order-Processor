@@ -1,0 +1,33 @@
+For CP2, Richard was responsible for the decode stage. There weren't that many changes from mp_pipeline, but there are some things to note.
+Firstly, we changed decode.sv to flag that an instruction uses rs1 or rs2, rather than populating the actual source registers.
+This is becuase we do additional things to the source registers like renaming, and we don't actually populate the source register values
+until after the dispatch stage, which is how operands are fetched in the docs. So, at decode, we simply flag if the registers are used or not.
+After the decode stage we go to the rename stage. Richard and Cooper both worked on the decode stage. In the decode stage, we have a RRAT and a RAT. 
+We use the RRAT to save area by mapping architectural and physical registers to the same register file. There are 32 entries in the RAT and RRAT, 
+which correspond to the 32 arch. registers that the RAT and RRAT map to physical register values. Additionaly, in the rename stage, we have a free_list which tells us which
+physical registers we can map to architectural destination registers. This free_list, which was implemented by Cooper, is implemented as a queue which allowed up to re-use code.
+The free_list is 64 entires, which corresponds to the total number of physical registers. Initially, the RRAT and RAT map a0 -> p0, a1 -> p1 
+... a31 -> p31. This way, we can refrence the inital state of the architectural registers at the start of the program or on reset, which is all 0's.
+Consequently, the free list initially has registers p32 through p63 free, as the first 32 physical registers are mapped to the architectural 
+registers. For the p reg file, which both Richard and Cooper worked on, we chose the number of physical registers to be 64 becuase then we have 32 registers to use for physical registers, and since we only
+have 16 in flight instructions (rob size), 32 truly physical registers should be enough. Regarding RRAT, free_list, etc, we have not implemented flush yet.
+After renaming, we go to dispatch, which has reservation stations, which were created by Richard. These reservation stations hold 5 instructions. We chose a size of 5 becuase
+we assume that the program is diverse enough to have an equal number instructions going each of our three units (16/3 is roughly 5). If that is 
+not the case, we will stall. Our instruction package type has fields for prs1_ready and prs2_ready. These are read by the reservation station and if
+the functional unit is available and the p registers are ready, the intruction is dispatched to the functional unit. Also, we have a ROB, which was
+implemented by Cooper. The Rob is implemented as a queue which keeps the oldest instruction at the head and the newest instruction at the tail.
+When an instruction is renamed, its metadata goes into the rob. This includes things like its instruction type, valid bit, complete bit, 
+source operands, destination registers, etc. The instruction also remebers it's position in the ROB. On writeback, the the ROB supports writeback to
+anywhere inside of it. That way, an instruction, no matter its order, can write that it is complete to the ROB. Going back to after dispatch,
+Richard created the execute unit, which serves as an ALU. It perfroms all the basic ALU operations, but it excludes memory calculation, as the memory
+unit is its own unit. Cooper created the mul/div unit, which perfroms multiplication and division. We used the designware IP to implement a sequential
+divider and multiplier. We chose sequential to ensure a short critical path, and it also makes more sense with ooo since we can
+do other claculations while waiting on a mul/div instruction. All of these functional units have separate
+reservation stations and are separate themselves so that we can perfrom calculations on multiple instructions at once. After an instruciton is done at a
+functional unit, it goes to the writeback stage, which was created by Cooper and Richard. The wb stage does three things: it writes to the physical register
+file, it writes to the ROB, and it broadcasts to the reservation station. In the prf, the data at the instructions preg destination gets written to, and it is marked
+as ready. That way, instructions can use the most recent version of the physical register right away. In the ROB, the instruction is marked as complete so that it can
+eventually be comitted. At the reservation station, instructions waiting on that instruction can be woken up. Finally, the commit stage, independent of writeback,
+checks the complete bit for the instruction in rob_head. If it is complete, we pop the instruction from the ROB, we update the RRAT to refelct the arch. register's 
+newly comitted mapping, and we free the old p reg from the RRAT. By "free" we mean add it to the free_list tail. The commit stage was completed by Cooper. So far,
+for us, the only shaky thing left is the stall logic. I think overall we are set up pretty well for memory operations. 
