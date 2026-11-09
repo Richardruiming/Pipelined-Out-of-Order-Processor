@@ -48,7 +48,7 @@ module decode
         decode_pkg_next.instr  = instr;
         decode_pkg_next.valid = instr_valid;
         decode_pkg_next.pc     = pc;
-        decode_pkg_next.order  = instr_queue_dout[71:64];
+        decode_pkg_next.order  = {56'd0, instr_queue_dout[71:64]};
         decode_pkg_next.rs1_s  = rs1_s;
         decode_pkg_next.rs2_s  = rs2_s;
         decode_pkg_next.uses_rs1 = '0;

@@ -36,7 +36,10 @@ import rv32i_types::*;
             write_ptr <= '0;
             read_ptr <= '0;
             curr_count <= '0;
-            mem <= '{default: '0};
+            
+            for(logic [4:0] i = 5'd0; i < 5'd16; i += 5'd1) begin
+                mem[i].valid <= 1'b0;
+            end
 
         end else begin
             if (do_push) begin

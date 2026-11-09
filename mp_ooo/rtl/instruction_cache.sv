@@ -73,11 +73,11 @@ module instruction_cache (
     logic           req_write;
     always_ff @(posedge clk) begin
         if(rst) begin
-            req_tag     <= 0;
-            req_index   <= 0;
-            req_offset  <= 0;
-            req_wmask   <= 0;
-            req_wdata   <= 0;
+            req_tag     <= '0;
+            req_index   <= '0;
+            req_offset  <= '0;
+            req_wmask   <= '0;
+            req_wdata   <= '0;
         end
         else if (new_request) begin
             req_tag     <= tag;

@@ -20,7 +20,7 @@ module queue_rewrite #(
     logic do_push, do_pop;
 
     assign empty = (curr_count == 0);
-    assign full = (curr_count == QUEUE_DEPTH);
+    assign full = (curr_count == (ADDR_WIDTH + 1)'(QUEUE_DEPTH));
     assign do_pop = pop && !empty;
     assign do_push = push && (!full || do_pop);
     assign dout = empty ? '0 : mem[read_ptr];

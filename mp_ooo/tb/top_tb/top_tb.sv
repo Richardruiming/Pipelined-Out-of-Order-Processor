@@ -56,7 +56,7 @@ dram_if dram(.clk(clk), .rst(rst));
     endtask
 
 
-    task automatic show_queue(input int depth = 9);
+    task automatic show_queue();
         $display("DISPLAY QUEUE:");
         for (int i = 0; i < dut.inst_queue.QUEUE_DEPTH; i++) begin
             $display("queue[%2d]: order = %3d, pc = %h, inst = %h%s%s", i, dut.inst_queue.mem[i][71:64], 
@@ -411,20 +411,20 @@ dram_if dram(.clk(clk), .rst(rst));
 
         // test_writeback();
 
-        @(posedge clk iff dut.rob_pop);
-        @(negedge clk);
-        @(posedge clk iff dut.rob_pop);
-        @(negedge clk);
-        @(posedge clk iff dut.rob_pop);
-        @(negedge clk);
-        @(posedge clk iff dut.rob_pop);
-        @(negedge clk);
-        @(posedge clk iff dut.rob_pop);
-        @(negedge clk);
-        @(posedge clk iff dut.rob_pop);
-        @(negedge clk);
+        // @(posedge clk iff dut.rob_pop);
+        // @(negedge clk);
+        // @(posedge clk iff dut.rob_pop);
+        // @(negedge clk);
+        // @(posedge clk iff dut.rob_pop);
+        // @(negedge clk);
+        // @(posedge clk iff dut.rob_pop);
+        // @(negedge clk);
+        // @(posedge clk iff dut.rob_pop);
+        // @(negedge clk);
+        // @(posedge clk iff dut.rob_pop);
+        // @(negedge clk);
 
-        cpu_snapshot();
+        // cpu_snapshot();
 
         // $finish;
     end

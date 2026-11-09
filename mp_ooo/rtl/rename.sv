@@ -52,7 +52,7 @@ module rename
     always_ff @(posedge clk) begin
         if(rst || flush) begin
             rename_pkg <= '0; // clear pkg on reset
-            for (logic [5:0] i = 6'b0; i < 32; i++) begin
+            for (logic [5:0] i = 6'b0; i < 6'd32; i += 6'd1) begin
                 RAT[i].paddr <= 6'(i); // map RAT and RRAT values to first 32 regs of preg initially 
                 RRAT[i].paddr <= 6'(i);
             end

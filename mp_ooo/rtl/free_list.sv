@@ -31,13 +31,13 @@ module free_list (
             curr_count <= 7'd32;
             
             // initialize the free list to registers 32-63 (p0-31 used for initial mappings)
-            for (logic [6:0] i = 7'd0; i < 7'd64; i++) begin
+            for (logic [6:0] i = 7'd0; i < 7'd64; i += 7'd1) begin
                 mem[i[5:0]] <= 6'(i + 32);
             end
 
         end else begin
             read_ptr <= read_ptr;
-            for (logic [6:0] i = 7'd0; i < 7'd64; i++) begin
+            for (logic [6:0] i = 7'd0; i < 7'd64; i += 7'd1) begin
                 mem[i[5:0]] <= mem[i[5:0]];
             end
             if (push) begin

@@ -100,6 +100,8 @@ import rv32i_types::*;
     logic [31:0] m_rs1_v, m_rs2_v;
 
     ////// only for now //////
+    assign dram_write = 1'b0;
+    assign dram_wdata = '0;
     assign branch_taken = 1'b0; 
     //////////////////////////
 
@@ -323,7 +325,7 @@ import rv32i_types::*;
 
     // multiplex writeback 
     always_comb begin
-        wb_pkg = 1'b0;
+        wb_pkg = '0;
 
         mem_grant = 1'b0;
         mul_div_grant = 1'b0;
