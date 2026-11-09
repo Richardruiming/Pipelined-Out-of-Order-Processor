@@ -21,9 +21,9 @@ import rv32i_types::*;
     logic             fetch;
     logic [31:0]      inst_cache_addr;
     logic [3:0]       inst_cache_rmask; 
-    logic             cacheline_adaptor_resp; 
     logic [31:0]      fetch_pc;
     logic [31:0]      fetched_inst; // this will be our actual fetch result 
+    logic             cacheline_adaptor_resp;
     logic             lb_resp;
     logic             flush;
     logic             inst_queue_push;
@@ -67,9 +67,14 @@ import rv32i_types::*;
     logic              mem_rs_full;
     instr_pkg          execute_pkg;
     logic              ex_branch_taken;
-    logic [31:0]       ex_branch_target, ex_dmem_addr, ex_dmem_wdata;
+    logic [31:0]       ex_branch_target;
     logic [63:0]       ex_branch_order;
-    logic [3:0]        ex_dmem_rmask, ex_dmem_wmask;
+
+    instr_pkg          mem_rs_out, mem_op_in, mem_pkg, wb_pkg;
+    logic              mem_rs_out_valid;
+    logic [31:0]       mprs1_v, mprs2_v;
+    logic              mem_grant, mem_busy;
+
 
     // commit 
     logic       rrat_we; 
@@ -124,15 +129,15 @@ import rv32i_types::*;
     rob_entry rob_wb_din;
     always_comb begin
         rob_wb_din = '0;
-        rob_wb_din.rs1_v = execute_pkg.uses_rs1 ? execute_pkg.rs1_v : 32'd0;
-        rob_wb_din.rs2_v = execute_pkg.uses_rs2 ? execute_pkg.rs2_v : 32'd0;
-        rob_wb_din.rd_wdata = (execute_pkg.regf_we && execute_pkg.rd_s != 5'd0) ? execute_pkg.aluout : 32'd0;
-        rob_wb_din.pc_wdata = execute_pkg.pc_wdata;
-        rob_wb_din.mem_addr = execute_pkg.mem_addr;
-        rob_wb_din.mem_rmask = execute_pkg.mem_rmask;
-        rob_wb_din.mem_wmask = execute_pkg.mem_wmask;
-        rob_wb_din.mem_rdata = execute_pkg.mem_rdata;
-        rob_wb_din.mem_wdata = execute_pkg.mem_wdata;
+        rob_wb_din.rs1_v = wb_pkg.uses_rs1 ? wb_pkg.rs1_v : 32'd0;
+        rob_wb_din.rs2_v = wb_pkg.uses_rs2 ? wb_pkg.rs2_v : 32'd0;
+        rob_wb_din.rd_wdata = (wb_pkg.regf_we && wb_pkg.rd_s != 5'd0) ? wb_pkg.aluout : 32'd0;
+        rob_wb_din.pc_wdata = wb_pkg.pc_wdata;
+        rob_wb_din.mem_addr = wb_pkg.mem_addr;
+        rob_wb_din.mem_rmask = wb_pkg.mem_rmask;
+        rob_wb_din.mem_wmask = wb_pkg.mem_wmask;
+        rob_wb_din.mem_rdata = wb_pkg.mem_rdata;
+        rob_wb_din.mem_wdata = wb_pkg.mem_wdata;
     end
 
     assign prs1_s = rs_instr_out.prs_1; // operand sources for inst leavin res. station
@@ -198,9 +203,7 @@ import rv32i_types::*;
         .ufp_resp(instruction_cache_resp),     // output port
 
         .dfp_addr(dram_addr),                  // output port, to the dram
-        .dfp_read(dram_read),                  // ok this is kinda tricky, data go from dram to the cacheline adaptor, then to the instruction cache
-                                               // but the address goes straight from the instruction cache to the dram
-                                               
+        .dfp_read(dram_read),                  // data goes dram -> cacheline adaptor -> instruction cache, address goes straight to the dram
         .dfp_write(),                          // this is an output port
         .dfp_rdata(unserialized_data),         // cacheline adaptor output
         .dfp_wdata(),                          // output port too
@@ -244,10 +247,11 @@ import rv32i_types::*;
     reservation_station alu_reservation (
         .clk             (clk),
         .rst             (rst),
-        .stall           (stall),
+        .stall           (1'b0), // issue/insert never wait on the front-end stall (it would deadlock a full RS)
         .flush           (flush),
         .broadcast_valid (broadcast_valid),
         .broadcast_reg   (broadcast_reg),                            // 32'h00000013 is nop and we skip it so it doesn't fill up the RS
+        .issue_hold      (1'b0),
         // .instr_in_valid  (rename_pkg.valid && rename_pkg.is_alu_operation && rename_pkg.instr != 32'h00000013), 
         .instr_in_valid  (rename_pkg.valid && rename_pkg.is_alu_operation), // haven't handled nop in ROB yet 
         .instr_in        (dispatch_pkg),
@@ -257,54 +261,73 @@ import rv32i_types::*;
         .instr_out       (rs_instr_out)
     );
 
-    reservation_station memory_reservation (
+    reservation_station #(.IN_ORDER(1)) memory_reservation (
         .clk             (clk),
         .rst             (rst),
-        .stall           (stall),
+        .stall           (1'b0), // issue/insert never wait on the front-end stall (it would deadlock a full RS)
         .flush           (flush),
-        .broadcast_valid (),
-        .broadcast_reg   (broadcast_reg),                            // 32'h00000013 is nop and we skip it so it doesn't fill up the RS
+        .broadcast_valid (broadcast_valid),
+        .broadcast_reg   (broadcast_reg),
+        .issue_hold      (mem_busy || mem_rs_out_valid), // one memory op in flight at a time
         .instr_in_valid  (rename_pkg.valid && rename_pkg.is_memory_operation), 
         .instr_in        (dispatch_pkg),
         .RS_empty        (),
         .RS_full         (mem_rs_full),
-        .instr_out_valid (),
-        .instr_out       ()
+        .instr_out_valid (mem_rs_out_valid),
+        .instr_out       (mem_rs_out)
     );
+
+    always_comb begin 
+        mem_op_in = mem_rs_out;
+        mem_op_in.rs1_v = mprs1_v;
+        mem_op_in.rs2_v = mprs2_v;
+    end
+
+    assign mem_grant = !execute_pkg.valid;
+    assign wb_pkg    = execute_pkg.valid ? execute_pkg : mem_pkg; // alu takes priority, I assume? maybe
+                                                                  // so memory output has to stall
+
+    memory_operation memory_stage (
+        .clk      (clk),
+        .rst      (rst),
+        .flush    (flush),
+        .in_valid (mem_rs_out_valid),
+        .in_pkg   (mem_op_in),
+        .grant    (mem_grant),
+        .busy     (mem_busy),
+        .mem_pkg  (mem_pkg)
+    );
+
 
     execute execute_stage (
         .clk             (clk),
         .rst             (rst),
         .flush           (flush),
-        .stall           (stall),
+        .stall           (1'b0),
         .instr_out_valid (rs_out_valid),
         .input_pkg       (execute_pkg_in),
         .execute_pkg     (execute_pkg),
         .branch_taken    (ex_branch_taken),
         .branch_target   (ex_branch_target),
-        .branch_order    (ex_branch_order),
-        .dmem_addr       (ex_dmem_addr),
-        .dmem_rmask      (ex_dmem_rmask),
-        .dmem_wmask      (ex_dmem_wmask),
-        .dmem_wdata      (ex_dmem_wdata)
+        .branch_order    (ex_branch_order)
     );
 
-    DW_div #(
-        .a_width(32),
-        .b_width(32),
-        .tc_mode(1),
-        .num_cyc(16),
-        .rst_mode(0),
-        .input_mode(1),
-        .output_mode(1),
-        .early_start(0)
-    ) divider (
-        .clk(clk),
-        .rst_n(~rst),
-        .hold(1'b0),
-        .start(div_start),
-        .a()
-    )
+    // DW_div #(
+    //     .a_width(32),
+    //     .b_width(32),
+    //     .tc_mode(1),
+    //     .num_cyc(16),
+    //     .rst_mode(0),
+    //     .input_mode(1),
+    //     .output_mode(1),
+    //     .early_start(0)
+    // ) divider (
+    //     .clk(clk),
+    //     .rst_n(~rst),
+    //     .hold(1'b0),
+    //     .start(div_start),
+    //     .a()
+    // )
 
     // regfile register_file (
     //     .clk     (clk),
@@ -351,6 +374,10 @@ import rv32i_types::*;
         .rs1_s_ready(rename_pkg.prs_1),
         .rs2_s_ready(rename_pkg.prs_2),
         .rd_s(prd_s),
+        .mrs1_s(mem_rs_out.prs_1),
+        .mrs2_s(mem_rs_out.prs_2),
+        .mrs1_v(mprs1_v),
+        .mrs2_v(mprs2_v),
         .rs1_v(prs1_v),
         .rs2_v(prs2_v),
         .prs1_ready(prs1_ready),
@@ -358,7 +385,7 @@ import rv32i_types::*;
     );
 
     writeback writeback (
-        .execute_pkg(execute_pkg),
+        .execute_pkg(wb_pkg),
         .prf_we(prf_we),
         .prd_s(prd_s),
         .prd_v(prd_v),

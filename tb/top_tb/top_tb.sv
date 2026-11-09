@@ -65,33 +65,6 @@ dram_if dram(.clk(clk), .rst(rst));
                 (i == int'(dut.inst_queue.write_ptr)) ? "  <- tail" : "");
         end
     endtask
-
-    // remember to comment out linebuffer and queue for this test
-    // task automatic test_downstream();
-
-    //     // dut.inst_cache_addr  = '0;
-    //     // dut.inst_cache_rmask = 4'b0000;
-
-    //     wait (rst == 1'b0);
-        
-    //     icache_read(32'hAAAAA000, first_read, first_cycles);
-
-    //     if (first_read === 1'bx || first_read == '0)
-    //         $fatal(0, "[ICACHE TEST] FAIL: miss returned X or all zeros: %h", first_read);
-
-    //     // second read of the same line should hit
-    //     icache_read(32'hAAAAA000, second_read, second_cycles);
-
-    //     if (second_read !== first_read)
-    //         $fatal(0, "[ICACHE TEST] FAIL: hit = %h, miss = %h", second_read, first_read);
-
-    //     if (second_cycles >= first_cycles)
-    //         $fatal(0, "[ICACHE TEST] FAIL: second read (%0d cycles) was not faster than miss (%0d cycles)",
-    //                second_cycles, first_cycles);
-
-    //     $display("%c[1;32m[ICACHE TEST] PASS: hit matches miss, rdata = %h%c[0m", 27, second_read, 27);
-
-    // endtask
     
     task automatic downstream_and_linebuffer();
 
@@ -298,6 +271,17 @@ dram_if dram(.clk(clk), .rst(rst));
         $display("rs1: x%0d -> p%0d (ready = %b)", dut.rename_pkg.rs1_s, dut.rename_pkg.prs_1, dut.prs1_ready);
         $display("rs2: x%0d -> p%0d (ready = %b)", dut.rename_pkg.rs2_s, dut.rename_pkg.prs_2, dut.prs2_ready);
 
+        $display("------------ RESERVATION STATIONS --------------------");
+        $display("alu RS:");
+        for (int i = 0; i < dut.alu_reservation.DEPTH; i++) begin
+            if (dut.alu_reservation.RS[i].valid) $display("pc = %h, order = %d, writing to PR%d", 
+                dut.alu_reservation.RS[i].pc, dut.alu_reservation.RS[i].order, dut.alu_reservation.RS[i].prd);
+        end
+        $display("mem RS:");
+        for (int i = 0; i < dut.memory_reservation.DEPTH; i++) begin
+            if (dut.memory_reservation.RS[i].valid) $display("pc = %h, order = %d, writing to PR%d", 
+                dut.memory_reservation.RS[i].pc, dut.memory_reservation.RS[i].order, dut.memory_reservation.RS[i].prd);
+        end
         $display("----------- RAT -----------");
         for (int i = 0; i < 32; i++) begin
             p = dut.rename_stage.RAT[i].paddr;
@@ -425,14 +409,14 @@ dram_if dram(.clk(clk), .rst(rst));
 
         // test_execute();
 
-        // test_writeback();
+        test_writeback();
 
         // @(posedge clk iff dut.rob_pop);
         // @(negedge clk);
 
         // cpu_snapshot();
 
-        // $finish;
+        $finish;
     end
 
     always @(posedge clk) begin

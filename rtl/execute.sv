@@ -7,11 +7,7 @@ module execute
     output instr_pkg    execute_pkg,
     output logic        branch_taken,
     output logic [31:0] branch_target,
-    output logic [63:0] branch_order,
-    output logic [31:0] dmem_addr,
-    output logic [3:0]  dmem_rmask,
-    output logic [3:0]  dmem_wmask,
-    output logic [31:0] dmem_wdata
+    output logic [63:0] branch_order
 );
 
     logic [31:0] aluout;
@@ -19,10 +15,14 @@ module execute
     logic [31:0] ex_result;
     logic [31:0] next_pc;
     logic        br_en;
-    logic        ex_mem_op;
-    logic [1:0]  mem_off;
 
     logic [31:0] alu_a, alu_b;
+
+    // RV32M (mul/div/rem): opcode OP with funct7 = 0000001
+    logic               is_m;
+    logic [31:0]        m_result;
+    logic signed [63:0] mul_ss, mul_su;
+    logic        [63:0] mul_uu;
 
     assign branch_order = input_pkg.order;
     
@@ -45,6 +45,34 @@ module execute
     assign bs =   signed'(alu_b);
     assign au = unsigned'(alu_a);
     assign bu = unsigned'(alu_b);
+
+    assign is_m = (input_pkg.opcode == op_b_reg) && (input_pkg.funct7 == 7'b0000001);
+
+    assign mul_ss = signed'({{32{alu_a[31]}}, alu_a}) * signed'({{32{alu_b[31]}}, alu_b});
+    assign mul_su = signed'({{32{alu_a[31]}}, alu_a}) * signed'({32'b0, alu_b});
+    assign mul_uu = {32'b0, alu_a} * {32'b0, alu_b};
+
+    always_comb begin
+        unique case (input_pkg.funct3)
+            3'b000: m_result = mul_ss[31:0];                    
+            3'b001: m_result = mul_ss[63:32];                   
+            3'b010: m_result = mul_su[63:32];                   
+            3'b011: m_result = mul_uu[63:32];                   
+            3'b100: begin
+                if (alu_b == 32'd0) m_result = 32'hffffffff;
+                else if (alu_a == 32'h80000000 && alu_b == 32'hffffffff) m_result = 32'h80000000;
+                else m_result = 32'(as / bs);
+            end
+            3'b101: m_result = (alu_b == 32'd0) ? 32'hffffffff : (au / bu); 
+            3'b110: begin
+                if (alu_b == 32'd0) m_result = alu_a;
+                else if (alu_a == 32'h80000000 && alu_b == 32'hffffffff) m_result = 32'd0;
+                else m_result = 32'(as % bs);
+            end
+            3'b111: m_result = (alu_b == 32'd0) ? alu_a : (au % bu);
+            default: m_result = '0;
+        endcase
+    end
 
     always_comb begin 
         unique case (input_pkg.aluop)
@@ -79,17 +107,11 @@ module execute
 
         unique case (input_pkg.op_ex)
             ex_alu: begin
-                ex_result = input_pkg.is_slt ? {31'b0, br_en} : aluout;
+                ex_result = is_m ? m_result : (input_pkg.is_slt ? {31'b0, br_en} : aluout);
             end
             ex_branch: begin
                 branch_taken  = br_en;
                 branch_target = input_pkg.pc + input_pkg.b_imm;
-            end
-            ex_load: begin
-                ex_result = input_pkg.a + input_pkg.b;
-            end
-            ex_store: begin
-                ex_result = input_pkg.a + input_pkg.b;
             end
             ex_jal: begin
                 ex_result     = input_pkg.pc + 32'd4;
@@ -119,14 +141,6 @@ module execute
         next_pc = branch_taken ? branch_target : (input_pkg.pc + 4);
     end
     
-    assign mem_off = ex_result[1:0];
-    // requesting to memory one cycle before reaching to memory stage
-    assign ex_mem_op  = input_pkg.valid && (input_pkg.is_load || input_pkg.is_store) && !stall;
-    assign dmem_addr  = {ex_result[31:2], 2'b00};
-    assign dmem_rmask = ex_mem_op ? (input_pkg.mem_rmask << mem_off) : '0;
-    assign dmem_wmask = ex_mem_op ? (input_pkg.mem_wmask << mem_off) : '0;
-    assign dmem_wdata = input_pkg.rs2_v << {mem_off, 3'b000};
-
     always_ff @(posedge clk) begin
         if (rst) begin
             execute_pkg <= '0;
@@ -136,10 +150,6 @@ module execute
 
             execute_pkg.aluout <= ex_result;
             execute_pkg.pc_wdata <= next_pc;
-            execute_pkg.mem_addr <= dmem_addr;
-            execute_pkg.mem_rmask <= dmem_rmask;
-            execute_pkg.mem_wmask <= dmem_wmask;
-            execute_pkg.mem_wdata <= dmem_wdata;
             execute_pkg.valid <= input_pkg.valid && instr_out_valid;
         end
     end

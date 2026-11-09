@@ -11,7 +11,7 @@ import rv32i_types::*;
     output logic [5:0]  broadcast_reg,
 
     output logic        rob_wb,
-    output logic [5:0]  rob_wb_idx
+    output logic [3:0]  rob_wb_idx
 );
 
 // prf writebacks
