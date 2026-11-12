@@ -63,7 +63,7 @@ module execute
             branch_f3_bgeu: br_en = (au >=  bu);
             default       : br_en = 1'bx;
         endcase
-        if (branch_taken) $display("BRANCH HAPPEN: at pc = %h. order = %h", input_pkg.pc, input_pkg.order);
+        // if (branch_taken) $display("BRANCH HAPPEN: at pc = %h. order = %h", input_pkg.pc, input_pkg.order);
 
     end
 
