@@ -370,12 +370,20 @@ dram_if dram(.clk(clk), .rst(rst));
         $display("ROB[%0d] complete: %b", rob_idx, dut.rob.mem[rob_idx].complete);
     endtask
 
+    task automatic test_branch();
+        $display("------------ test branch ------------------");
+        wait (dut.execute_pkg.order == 64'd2);
+        cpu_snapshot();
+        // $display("branch happen at pc = %h, order = %h, branch target = %h, branch order = %h",
+        //           dut.execute_pkg.pc, dut.execute_pkg.order, 
+        //           dut.execute_pkg.branch_target, dut.execute_pkg.branch_order);
+    endtask
 
     initial begin
 
-        // wait (rst == 1'b0);
-        // @(negedge clk);
-        // $display("RESET");
+        wait (rst == 1'b0);
+        @(negedge clk);
+        $display("RESET");
         // cpu_snapshot();
         
         // downstream_and_linebuffer();
@@ -425,8 +433,9 @@ dram_if dram(.clk(clk), .rst(rst));
         // @(negedge clk);
 
         // cpu_snapshot();
+        test_branch();
 
-        // $finish;
+        $finish;
     end
 
     always @(posedge clk) begin

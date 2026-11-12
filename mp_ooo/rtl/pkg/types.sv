@@ -89,6 +89,10 @@ typedef struct packed {
     // for multiplication and division
     logic        is_mul;
     logic        is_div;
+
+    logic        branch_taken;
+    logic [31:0] branch_target;
+    logic [63:0] branch_order;
     
 } instr_pkg;
 
@@ -102,6 +106,9 @@ typedef struct packed { // entries into ROB
     logic [5:0]  rd_paddr;
 
     logic regf_we;
+    logic branch_taken;
+    logic [31:0] branch_target;
+    logic [63:0] branch_order;
     operation op_type;
 
     logic [31:0] instr;

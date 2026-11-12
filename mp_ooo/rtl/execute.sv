@@ -4,25 +4,18 @@ module execute
     input logic         clk, rst, flush, stall,
     input logic         instr_out_valid, // this comes from reservation station, meaning that the input instr is value
     input instr_pkg     input_pkg,
-    output instr_pkg    execute_pkg,
-    output logic        branch_taken,
-    output logic [31:0] branch_target,
-    output logic [63:0] branch_order
+    output instr_pkg    execute_pkg
 );
 
     logic [31:0] aluout;
     logic [31:0] instr;
     logic [31:0] ex_result;
     logic [31:0] next_pc;
-    logic        br_en;
+    logic [31:0] branch_target;
+    logic [63:0] branch_order;
+    logic        br_en, branch_taken;
 
     logic [31:0] alu_a, alu_b;
-
-    // // RV32M (mul/div/rem): opcode OP with funct7 = 0000001
-    // logic               is_m;
-    // logic [31:0]        m_result;
-    // logic signed [63:0] mul_ss, mul_su;
-    // logic        [63:0] mul_uu;
 
     assign branch_order = input_pkg.order;
     
@@ -45,34 +38,6 @@ module execute
     assign bs =   signed'(alu_b);
     assign au = unsigned'(alu_a);
     assign bu = unsigned'(alu_b);
-
-    // assign is_m = (input_pkg.opcode == op_b_reg) && (input_pkg.funct7 == 7'b0000001);
-
-    // assign mul_ss = signed'({{32{alu_a[31]}}, alu_a}) * signed'({{32{alu_b[31]}}, alu_b});
-    // assign mul_su = signed'({{32{alu_a[31]}}, alu_a}) * signed'({32'b0, alu_b});
-    // assign mul_uu = {32'b0, alu_a} * {32'b0, alu_b};
-
-    // always_comb begin
-    //     unique case (input_pkg.funct3)
-    //         3'b000: m_result = mul_ss[31:0];                    
-    //         3'b001: m_result = mul_ss[63:32];                   
-    //         3'b010: m_result = mul_su[63:32];                   
-    //         3'b011: m_result = mul_uu[63:32];                   
-    //         3'b100: begin
-    //             if (alu_b == 32'd0) m_result = 32'hffffffff;
-    //             else if (alu_a == 32'h80000000 && alu_b == 32'hffffffff) m_result = 32'h80000000;
-    //             else m_result = 32'(as / bs);
-    //         end
-    //         3'b101: m_result = (alu_b == 32'd0) ? 32'hffffffff : (au / bu); 
-    //         3'b110: begin
-    //             if (alu_b == 32'd0) m_result = alu_a;
-    //             else if (alu_a == 32'h80000000 && alu_b == 32'hffffffff) m_result = 32'd0;
-    //             else m_result = 32'(as % bs);
-    //         end
-    //         3'b111: m_result = (alu_b == 32'd0) ? alu_a : (au % bu);
-    //         default: m_result = '0;
-    //     endcase
-    // end
 
     always_comb begin 
         unique case (input_pkg.aluop)
@@ -98,6 +63,8 @@ module execute
             branch_f3_bgeu: br_en = (au >=  bu);
             default       : br_en = 1'bx;
         endcase
+        if (branch_taken) $display("BRANCH HAPPEN: at pc = %h. order = %h", input_pkg.pc, input_pkg.order);
+
     end
 
     always_comb begin
@@ -147,7 +114,9 @@ module execute
         end
         else if (!stall) begin
             execute_pkg <= input_pkg;
-
+            execute_pkg.branch_taken <= branch_taken;
+            execute_pkg.branch_target <= branch_target;
+            execute_pkg.branch_order <= branch_order;
             execute_pkg.aluout <= ex_result;
             execute_pkg.pc_wdata <= next_pc;
             execute_pkg.valid <= input_pkg.valid && instr_out_valid;

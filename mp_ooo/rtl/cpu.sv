@@ -38,7 +38,6 @@ import rv32i_types::*;
     logic   [4:0]     rs1_s, rs2_s, rd_s;
     logic   [31:0]    rs1_v, rs2_v;
     logic             regf_we;
-    logic             branch_taken;
     logic             stall;
     logic   [7:0]    order; // I think 8 bits are enough? 2^8 is 256 instructions in the pipeline
     logic             read_free, write_free;
@@ -66,9 +65,6 @@ import rv32i_types::*;
     logic              rs_empty, rs_full, rs_out_valid;
     logic              mem_rs_full;
     instr_pkg          execute_pkg;
-    logic              ex_branch_taken;
-    logic [31:0]       ex_branch_target;
-    logic [63:0]       ex_branch_order;
 
     instr_pkg          mem_rs_out, mem_op_in, mem_pkg, wb_pkg;
     logic              mem_rs_out_valid;
@@ -102,7 +98,6 @@ import rv32i_types::*;
     ////// only for now //////
     assign dram_write = 1'b0;
     assign dram_wdata = '0;
-    assign branch_taken = 1'b0; 
     //////////////////////////
 
     assign inst_queue_pop = !inst_queue_empty && !stall; 
@@ -362,10 +357,7 @@ import rv32i_types::*;
         .stall           (1'b0),
         .instr_out_valid (rs_out_valid),
         .input_pkg       (execute_pkg_in),
-        .execute_pkg     (execute_pkg),
-        .branch_taken    (ex_branch_taken),
-        .branch_target   (ex_branch_target),
-        .branch_order    (ex_branch_order)
+        .execute_pkg     (execute_pkg)
     );
 
     mul_div_unit mul_div_stage(
@@ -387,7 +379,7 @@ import rv32i_types::*;
         .decode_pkg(decode_pkg),
         .instr_queue_dout(inst_queue_dout),
         .stall(stall),
-        .flush(branch_taken),
+        .flush(flush),
         .instr_valid(inst_queue_valid)
     );
 
