@@ -123,6 +123,12 @@ import rv32i_types::*;
 
     assign stall = stall_rob || stall_free || stall_rs; 
 
+    // This would be something we can optimize later. I was trying to see if we can add a new compare logic
+    // that checks if the target pc is the same with the next one to be executed, but it can be difficult
+    // because everything is out of order. i'm thinking we can look into ROB, but we can leave that for later
+    // as like an optimization
+    assign flush = execute_pkg.valid && execute_pkg.branch_taken; 
+
     // fill in the next rob entry to be pushed in
     always_comb begin 
         rob_din = '0; // default
@@ -461,7 +467,6 @@ import rv32i_types::*;
         if(rst) begin
             fetch_pc <= 32'hAAAAA000;
             imem_pending <= 1'b0;
-            flush <= 1'b0;
             order <= '0;
         end
         else begin
