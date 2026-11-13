@@ -372,11 +372,11 @@ dram_if dram(.clk(clk), .rst(rst));
 
     task automatic test_branch();
         $display("------------ test branch ------------------");
-        wait (dut.execute_pkg.order == 64'd2);
-        cpu_snapshot();
-        // $display("branch happen at pc = %h, order = %h, branch target = %h, branch order = %h",
-        //           dut.execute_pkg.pc, dut.execute_pkg.order, 
-        //           dut.execute_pkg.branch_target, dut.execute_pkg.branch_order);
+        wait (dut.execute_pkg.branch_taken == 1'b1);
+        // cpu_snapshot();
+        $display("branch happen at pc = %h, order = %h, branch target = %h, branch order = %h",
+                  dut.execute_pkg.pc, dut.execute_pkg.order, 
+                  dut.execute_pkg.branch_target, dut.execute_pkg.branch_order);
     endtask
 
     initial begin

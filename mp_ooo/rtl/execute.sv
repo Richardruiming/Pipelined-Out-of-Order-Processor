@@ -87,7 +87,7 @@ module execute
             end
             ex_jalr: begin
                 ex_result     = input_pkg.pc + 32'd4;
-                branch_target = (input_pkg.a + input_pkg.b) & 32'hfffffffe;
+                branch_target = (input_pkg.rs1_v + input_pkg.b) & 32'hfffffffe;
                 branch_taken  = 1'b1;
             end
             ex_lui: begin

@@ -100,6 +100,7 @@ module decode
                 decode_pkg_next.rs1_s  = '0;
                 decode_pkg_next.rs2_s  = '0;
                 decode_pkg_next.renamed  = 1'b1;
+                decode_pkg_next.is_alu_operation = 1'b1;
             end
 
             op_b_jalr: begin
@@ -110,6 +111,7 @@ module decode
                 decode_pkg_next.op_ex = ex_jalr;
                 decode_pkg_next.rs2_s  = '0;
                 decode_pkg_next.renamed  = 1'b1;
+                decode_pkg_next.is_alu_operation = 1'b1;
             end
 
             op_b_br: begin
@@ -119,6 +121,7 @@ module decode
                 decode_pkg_next.uses_rs1 = 1'b1;
                 decode_pkg_next.uses_rs2 = 1'b1;
                 decode_pkg_next.renamed  = 1'b0;
+                decode_pkg_next.is_alu_operation = 1'b1;
             end
 
             op_b_load: begin
