@@ -291,7 +291,7 @@ dram_if dram(.clk(clk), .rst(rst));
         end
 
         $display("------------ PRF -------------");
-        for (int i = 0; i < 64; i++) begin
+        for (int i = 0; i < 40; i++) begin
             $display("p%0d: value = %h, ready = %b", i, dut.prf.data[i], dut.prf.pr_ready[i]);
         end
 
@@ -372,11 +372,13 @@ dram_if dram(.clk(clk), .rst(rst));
 
     task automatic test_branch();
         $display("------------ test branch ------------------");
-        wait (dut.flush == 1'b1);
-        // cpu_snapshot();
-        $display("branch happen at pc = %h, order = %h, branch target = %h, branch order = %h",
-                  dut.execute_pkg.pc, dut.execute_pkg.order, 
-                  dut.execute_pkg.branch_target, dut.execute_pkg.branch_order);
+        wait (dut.execute_pkg.valid == 1'b1);
+        // repeat(10) @(negedge clk);
+        // $display("branch happen at pc = %h, order = %h, branch target = %h, branch order = %h",
+        //           dut.execute_pkg.pc, dut.execute_pkg.order, 
+        //           dut.execute_pkg.branch_target, dut.execute_pkg.branch_order);
+        cpu_snapshot();
+        
     endtask
 
     initial begin

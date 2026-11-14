@@ -50,13 +50,14 @@ module rename
     end
 
     always_ff @(posedge clk) begin
-        if(rst || flush) begin
+        if(rst) begin
             rename_pkg <= '0; // clear pkg on reset
             for (logic [5:0] i = 6'b0; i < 6'd32; i += 6'd1) begin
                 RAT[i].paddr <= 6'(i); // map RAT and RRAT values to first 32 regs of preg initially 
                 RRAT[i].paddr <= 6'(i);
-            end
-        end else begin 
+            end 
+        end else if (flush) RAT <= RRAT; 
+        else begin 
             rename_pkg <= '0; // default 
             if (rob_push) begin // synced up so that on rob push, we get new pkg
                 rename_pkg <= rename_pkg_next;

@@ -52,7 +52,7 @@ module reservation_station
         // while decode decides whether it can proceed
         RS_full = (free_count <= 4'd1);
 
-        if (IN_ORDER) begin // issue strictly oldest-first; order[7:0] wraps, so compare by signed difference
+        if (IN_ORDER) begin // issue strictly oldest-first
             oldest_found = 1'b0;
             oldest_idx   = '0;
             for (logic [DEPTH_ADDR_BIT:0] i = '0; i < (DEPTH_ADDR_BIT+1)'(DEPTH); i += (DEPTH_ADDR_BIT+1)'(1)) begin
