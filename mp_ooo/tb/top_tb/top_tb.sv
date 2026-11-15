@@ -435,9 +435,9 @@ dram_if dram(.clk(clk), .rst(rst));
         // @(negedge clk);
 
         // cpu_snapshot();
-        test_branch();
+        // test_branch();
 
-        $finish;
+        // $finish;
     end
 
     always @(posedge clk) begin

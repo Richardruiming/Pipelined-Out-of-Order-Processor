@@ -2,100 +2,127 @@ module cacheline_adaptor (
     input   logic               clk,
     input   logic               rst,
 
-    input   logic               dram_read,
+    input logic [31:0]          adaptor_addr,
+    input logic                 adaptor_read,
+    input logic                 adaptor_write,
+    output logic [255:0]        adaptor_rdata,
+    input logic [255:0]         adaptor_wdata,
+    output logic                adaptor_resp,
+    output logic                adaptor_ready,
+
+    output  logic [31:0]        dram_addr,
+    output  logic               dram_read,
+    output  logic               dram_write,
+    output  logic [63:0]        dram_wdata,
+
+
+    input   logic               dram_ready,
     input   logic [63:0]        dram_rdata,
-    input   logic               dram_rvalid,
-    // input   logic               data_consumed, // I don't think this feature is mandatory but I think this will be useful
-   
-    output  logic               adaptor_resp,
-    output  logic [255:0]       adaptor_rdata
+    input   logic               dram_rvalid
 );  
 
 
-    enum integer unsigned {
+    typedef enum logic [2:0] { // states for reading and writing 
         IDLE,
-        FIRST,
-        SECOND,
-        THIRD,
-        FOURTH,
+        READ_REQ,
+        READ_DATA,
+        WRITE_DATA,
         DONE
-    } state, state_next;
+    } state_t;
+
+    state_t state, state_next;
+
+    logic [31:0] addr_reg;
+    logic [255:0] write_buffer;
+    logic [1:0] beat_count;
 
     always_comb begin 
         state_next   = state; 
         adaptor_resp = 1'b0; 
+        adaptor_ready = 1'b0;
+
+        dram_addr = addr_reg;
+        dram_read = 1'b0;
+        dram_write = 1'b0;
+        dram_wdata = '0;
 
         unique case (state) 
-            IDLE: begin 
-                if (dram_read) begin 
-                    // $display("[adaptor] dram read asserted");
-                    state_next = FIRST; 
-                end else begin 
-                    state_next = IDLE; 
+            IDLE: begin // send to either read OR write 
+                adaptor_ready = 1'b1;
+                if (adaptor_read) begin 
+                    state_next = READ_REQ; 
+                end else if(adaptor_write) begin 
+                    state_next = WRITE_DATA; 
                 end
             end 
 
-            FIRST: begin
-                  if (dram_rvalid) state_next = SECOND; 
-                //   $display("[adaptor] FIRST STATE");
+            READ_REQ: begin // send the read request if dram is ready 
+                dram_read = 1'b1;
+                if(dram_ready) begin
+                    state_next = READ_DATA;
+                end
             end
-            SECOND: begin
-                // $display("[adaptor] SECOND STATE");
-                 if (dram_rvalid) state_next = THIRD; 
+
+            READ_DATA: begin
+                if(dram_rvalid && beat_count == 2'd3) begin // go to done once we get 4 bursts 
+                    state_next = DONE;
+                end
             end
-            THIRD: begin 
-                if (dram_rvalid) state_next = FOURTH; 
-                // $display("[adaptor] THIRD STATE");
+
+            WRITE_DATA: begin
+                dram_write = 1'b1;
+                dram_wdata = write_buffer[64*beat_count +: 64]; // set write data
+
+                if(dram_ready && beat_count == 2'd3) begin // done after 4 valid writes
+                    state_next = DONE;
+                end
             end
-            FOURTH: begin 
-                if (dram_rvalid) state_next = DONE;
-                // $display("[adaptor] FOURTH STATE");
-            end 
+
             DONE: begin
-                state_next = IDLE;
                 adaptor_resp = 1'b1;
-                // $display("[adaptor] DONE State");
+                state_next = IDLE;
             end
             default: state_next = IDLE;
         endcase 
-
-        if (dram_read && state != IDLE) begin
-            state_next = FIRST;
-        end
     end
 
-
-    always_ff @( posedge clk ) begin
-        if (rst) begin
-            adaptor_rdata <= '0;
-        end else begin
-            case (state)
-                IDLE:   adaptor_rdata <= adaptor_rdata; // not sure about this line, 
-                                                        // if anything goes wrong is prob because adaptor latches the previous value
-                FIRST: begin
-                    if (dram_rvalid) begin
-                        // $display("[adaptor] FIRST STATE, dram data = %h", dram_rdata);
-                        adaptor_rdata[63:0]    <= dram_rdata;
-                    end
-                end
-                SECOND: if (dram_rvalid) adaptor_rdata[127:64]  <= dram_rdata;
-                THIRD:  if (dram_rvalid) adaptor_rdata[191:128] <= dram_rdata;
-                FOURTH: if (dram_rvalid) adaptor_rdata[255:192] <= dram_rdata;
-                DONE:   adaptor_rdata <= adaptor_rdata;
-            endcase
-            if (dram_read && state != IDLE) begin
-                adaptor_rdata <= '0;
-                // $display("%c[1;31m[OVERLAPPING DRAM READ] current state =%d%c[0m", 27, state, 27);
-            end
-            
-        end
-    end
 
     always_ff @( posedge clk ) begin
         if (rst) begin
             state <= IDLE;
+            addr_reg <= '0;
+            write_buffer <= '0;
+            adaptor_rdata <= '0;
+            beat_count <= '0;
         end else begin
             state <= state_next;
+            case (state)
+
+                IDLE: begin  
+                    if(adaptor_read || adaptor_write) begin // latch inputs upon request
+                        addr_reg <= adaptor_addr;
+                        write_buffer <= adaptor_wdata;
+                        beat_count <= '0;
+                    end
+                end
+
+                READ_DATA: begin // if we get valid read data, latch it and increase beat count
+                    if(dram_rvalid) begin
+                        adaptor_rdata[64*beat_count +: 64] <= dram_rdata;
+                        beat_count <= beat_count + 2'd1;
+                    end
+                end
+
+                WRITE_DATA: begin
+                    if(dram_ready) begin // increase beat count on each write
+                        beat_count <= beat_count + 2'd1;
+                    end
+                end
+
+                default: begin
+                end
+
+            endcase 
         end
     end
 

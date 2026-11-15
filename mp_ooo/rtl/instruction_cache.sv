@@ -18,12 +18,11 @@ module instruction_cache (
     output  logic   [255:0] dfp_wdata,
     input   logic           dfp_resp
 );
-    typedef enum logic [2:0] {
-        IDLE      = 3'b000,
-        HIT       = 3'b001,
-        WRITEBACK = 3'b010,
-        ALLOCATE  = 3'b011,
-        ALLOCATE_FINAL  = 3'b100
+    typedef enum logic [1:0] {
+        IDLE      = 2'b00,
+        HIT       = 2'b01,
+        WRITEBACK = 2'b10,
+        ALLOCATE  = 2'b11
     } state_e;
 
     logic [2:0]     offset;
@@ -167,16 +166,13 @@ module instruction_cache (
             ALLOCATE: begin
                 dfp_read    = 1'b1;
                 dfp_addr    = {req_tag, req_index, 5'b0};
-                state_next = ALLOCATE_FINAL;
-            end
-
-            ALLOCATE_FINAL: begin
-                dfp_read = 1'b0;
+    
                 if (dfp_resp) begin
                     way_we[victim_way]  = 1'b1;
                     state_next = IDLE;
                 end
             end
+
             default: begin
                 state_next  = IDLE;
             end
@@ -202,9 +198,9 @@ module instruction_cache (
 
             // when in ALLOCATE_FINAL that means all 256 bits are being written, data comes from dram
             // else it comes from the cpu, then we use wmask
-            .wmask0     ((state == ALLOCATE_FINAL) ? '1 : data_wmask),
+            .wmask0     ((state == ALLOCATE) ? '1 : data_wmask),
             .addr0      ((state == IDLE) ? index : req_index),
-            .din0       ((state == ALLOCATE_FINAL) ? dfp_rdata : {8{req_wdata}}), // copy it 8 times and wmask select
+            .din0       ((state == ALLOCATE) ? dfp_rdata : {8{req_wdata}}), // copy it 8 times and wmask select
             .dout0      (data_dout[i])
         );
         mp_cache_tag_array tag_array (

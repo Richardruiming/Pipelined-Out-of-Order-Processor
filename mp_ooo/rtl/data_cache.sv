@@ -43,10 +43,15 @@ module data_cache (
     logic           any_hit;
     logic [1:0]     hit_way;
     logic [1:0]     victim_way;
+    logic           new_request;
 
     assign offset   = ufp_addr[4:2];
     assign index    = ufp_addr[8:5];
     assign tag      = ufp_addr[31:9];
+
+    // there was a timing issue where SRAM wasn't read in idle, causing us to use old data  
+    // this ensures SRAM is read in idle so we can accurately check if there is a hit 
+    assign new_request = (state == IDLE) && ((|ufp_rmask) ||(|ufp_wmask));
 
     /////////////////////////////////////
 
@@ -64,7 +69,14 @@ module data_cache (
     logic [31:0]    req_wdata;
     logic           req_write;
     always_ff @(posedge clk) begin
-        if (state == IDLE) begin
+        if(rst) begin
+            req_tag     <= '0;
+            req_index   <= '0;
+            req_offset  <= '0;
+            req_wmask   <= '0;
+            req_wdata   <= '0;
+        end
+        else if (new_request) begin
             req_tag     <= tag;
             req_index   <= index;
             req_offset  <= offset;
@@ -152,12 +164,14 @@ module data_cache (
             ALLOCATE: begin
                 dfp_read    = 1'b1;
                 dfp_addr    = {req_tag, req_index, 5'b0};
+
                 if (dfp_resp) begin
                     way_we[victim_way]  = 1'b1;
-                    state_next          = IDLE;
+                    state_next = IDLE;
                 end
             end
-            default: begin
+           
+           default: begin
                 state_next  = IDLE;
             end
         endcase
@@ -168,36 +182,36 @@ module data_cache (
     generate for (genvar i = 0; i < 4; i++) begin : arrays
         mp_cache_data_array data_array (
             .clk0       (clk),
-            .csb0       (~(state != IDLE | way_we[i])), 
+            .csb0       (~(new_request || (state != IDLE) || way_we[i])), 
             .web0       (~way_we[i]),
             .wmask0     ((state == ALLOCATE) ? '1 : data_wmask),
-            .addr0      (index),
-            .din0       ((state == ALLOCATE) ? dfp_rdata : {8{req_wdata}}),
+            .addr0      ((state == IDLE) ? index : req_index),
+            .din0       ((state == ALLOCATE) ? dfp_rdata : {8{req_wdata}}), // copy it 8 times and wmask select
             .dout0      (data_dout[i])
         );
         mp_cache_tag_array tag_array (
             .clk0       (clk),
-            .csb0       (~(state != IDLE | way_we[i])),
+            .csb0       (~(new_request || (state != IDLE) || way_we[i])),
             .web0       (~way_we[i]),
-            .addr0      (index),
+            .addr0      ((state == IDLE) ? index : req_index),
             .din0       (req_tag),
             .dout0      (tag_dout[i])   
         );
         sp_ff_array dirty_array (
             .clk0       (clk),
             .rst0       (rst),
-            .csb0       (~(state != IDLE | way_we[i])),
+            .csb0       (~(new_request || (state != IDLE) || way_we[i])),
             .web0       (~way_we[i]),
-            .addr0      (index),
+            .addr0      ((state == IDLE) ? index : req_index),
             .din0       (state == HIT), // write hit dirties the line, fill leaves it clean
             .dout0      (dirty_dout[i])
         );
         sp_ff_array valid_array (
             .clk0       (clk),
             .rst0       (rst),
-            .csb0       (~(state != IDLE | way_we[i])),
+            .csb0       (~(new_request || (state != IDLE) || way_we[i])),
             .web0       (~way_we[i]),
-            .addr0      (index),
+            .addr0      ((state == IDLE) ? index : req_index),
             .din0       (1'b1),
             .dout0      (valid_dout[i])
         );
@@ -208,9 +222,9 @@ module data_cache (
     ) lru_array (
         .clk0       (clk),
         .rst0       (rst),
-        .csb0       (~(state != IDLE | lru_we)),
+        .csb0       (~(new_request || (state != IDLE) || lru_we)),
         .web0       (~lru_we),
-        .addr0      (index),
+        .addr0      ((state == IDLE) ? index : req_index),
         .din0       (lru_next),
         .dout0      (lru_dout)
     );

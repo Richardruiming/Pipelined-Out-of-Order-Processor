@@ -95,10 +95,28 @@ import rv32i_types::*;
 
     logic [31:0] m_rs1_v, m_rs2_v;
 
-    ////// only for now //////
-    assign dram_write = 1'b0;
-    assign dram_wdata = '0;
-    //////////////////////////
+    // icache to selector 
+    logic [31:0]  ic_dfp_addr;
+    logic         ic_dfp_read;
+    logic [255:0] ic_dfp_rdata;
+    logic         ic_dfp_resp;
+
+    // dcache to selector 
+    logic [31:0]  dc_dfp_addr;
+    logic         dc_dfp_read;
+    logic         dc_dfp_write;
+    logic [255:0] dc_dfp_wdata;
+    logic [255:0] dc_dfp_rdata;
+    logic         dc_dfp_resp;
+
+    // selector to adaptor 
+    logic [31:0]  arb_addr;
+    logic         arb_read;
+    logic         arb_write;
+    logic [255:0] arb_wdata;
+    logic [255:0] arb_rdata;
+    logic         arb_resp;
+    logic         arb_ready;
 
     assign inst_queue_pop = !inst_queue_empty && !stall; 
 
@@ -204,15 +222,51 @@ import rv32i_types::*;
         .empty(free_list_empty)
     );
 
+    // it goes, dcache or icache -> cache selector -> adaptor -> dram 
     cacheline_adaptor adaptor(
         .clk(clk),
         .rst(rst),
 
-        .dram_read(dram_read),
-        .dram_rdata(dram_rdata),
-        .dram_rvalid(dram_rvalid),
-        .adaptor_resp(cacheline_adaptor_resp),
-        .adaptor_rdata(unserialized_data)
+        .adaptor_addr  (arb_addr),
+        .adaptor_read  (arb_read),
+        .adaptor_write (arb_write),
+        .adaptor_wdata (arb_wdata),
+        .adaptor_rdata (arb_rdata),
+        .adaptor_resp  (arb_resp),
+        .adaptor_ready (arb_ready),
+
+        .dram_addr     (dram_addr),
+        .dram_read     (dram_read),
+        .dram_write    (dram_write),
+        .dram_wdata    (dram_wdata),
+        .dram_ready    (dram_ready),
+        .dram_rdata    (dram_rdata),
+        .dram_rvalid   (dram_rvalid)
+    );
+
+    cache_selector selector (
+        .clk(clk),
+        .rst(rst),
+
+        .ic_addr  (ic_dfp_addr),
+        .ic_read  (ic_dfp_read),
+        .ic_rdata (ic_dfp_rdata),
+        .ic_resp  (ic_dfp_resp),
+
+        .dc_addr  (dc_dfp_addr),
+        .dc_read  (dc_dfp_read),
+        .dc_write (dc_dfp_write),
+        .dc_wdata (dc_dfp_wdata),
+        .dc_rdata (dc_dfp_rdata),
+        .dc_resp  (dc_dfp_resp),
+
+        .arb_addr  (arb_addr),
+        .arb_read  (arb_read),
+        .arb_write (arb_write),
+        .arb_wdata (arb_wdata),
+        .arb_rdata (arb_rdata),
+        .arb_resp  (arb_resp),
+        .arb_ready (arb_ready)
     );
 
 
@@ -227,12 +281,31 @@ import rv32i_types::*;
         .ufp_wdata('0),
         .ufp_resp(instruction_cache_resp),     // output port
 
-        .dfp_addr(dram_addr),                  // output port, to the dram
-        .dfp_read(dram_read),                  // data goes dram -> cacheline adaptor -> instruction cache, address goes straight to the dram
-        .dfp_write(),                          // this is an output port
-        .dfp_rdata(unserialized_data),         // cacheline adaptor output
-        .dfp_wdata(),                          // output port too
-        .dfp_resp(cacheline_adaptor_resp)
+        .dfp_addr  (ic_dfp_addr), // addr to read
+        .dfp_read  (ic_dfp_read), // indicate a read
+        .dfp_write (),
+        .dfp_rdata (ic_dfp_rdata), // returned rdata 
+        .dfp_wdata (),
+        .dfp_resp  (ic_dfp_resp) // resp from cache 
+    );
+
+    data_cache dcache(
+        .clk(clk),
+        .rst(rst),
+
+        .ufp_addr  (32'b0),
+        .ufp_rmask (4'b0),
+        .ufp_wmask (4'b0),
+        .ufp_wdata (32'b0),
+        .ufp_rdata (),
+        .ufp_resp  (),
+       
+        .dfp_addr  (dc_dfp_addr),
+        .dfp_read  (dc_dfp_read),
+        .dfp_write (dc_dfp_write),
+        .dfp_rdata (dc_dfp_rdata),
+        .dfp_wdata (dc_dfp_wdata),
+        .dfp_resp  (dc_dfp_resp)
     );
 
     // linebuffer sits IN BETWEEN cpu and cache 
