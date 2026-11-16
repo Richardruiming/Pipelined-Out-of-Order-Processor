@@ -13,8 +13,8 @@ module rename
     input logic       rrat_we, // commit stage ports, need to wb to rrat 
     input logic [4:0] rrat_rd_addr,
     input logic [5:0] rrat_rd_paddr,
-    output logic [5:0] old_preg
-
+    output logic [5:0] old_preg,
+    output logic [5:0] committed_map [0:31] // this tells free list which registers are free upon flush 
 );
 
     // I think it's easier if RAT live inside the rename stage rather than the CPU,
@@ -23,7 +23,13 @@ module rename
     RAT_entry          RRAT [0:31]; // comitted arch reg mapping
     instr_pkg          rename_pkg_next; 
 
-    assign old_preg = RRAT[rrat_rd_addr].paddr; // old reg to free 
+    assign old_preg = RRAT[rrat_rd_addr].paddr; // old reg to free
+
+    always_comb begin
+        for(logic [5:0] i = 6'd0; i < 6'd32; i = i + 6'd1) begin
+            committed_map[i[4:0]] = RRAT[i[4:0]].paddr;
+        end
+    end     
 
     always_comb begin 
         rename_pkg_next = decode_pkg;

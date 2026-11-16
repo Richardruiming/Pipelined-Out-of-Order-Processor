@@ -30,7 +30,7 @@ import rv32i_types::*;
     // logic [31:0]      inst_queue_din;
     logic             inst_queue_full;
     logic             inst_queue_pop;
-    logic [71:0]      inst_queue_dout;
+    logic [127:0]     inst_queue_dout;
     logic             inst_queue_empty;
     logic             inst_queue_valid;
     logic             imem_pending; // 1 if we have a pending fetch, 0 else 
@@ -39,7 +39,7 @@ import rv32i_types::*;
     logic   [31:0]    rs1_v, rs2_v;
     logic             regf_we;
     logic             stall;
-    logic   [7:0]    order; // I think 8 bits are enough? 2^8 is 256 instructions in the pipeline
+    logic   [63:0]    order; // keep consistent with instr_pkg
     logic             read_free, write_free;
     logic   [5:0]     free_reg, write_reg;
     logic             free_list_empty;
@@ -118,6 +118,10 @@ import rv32i_types::*;
     logic         arb_resp;
     logic         arb_ready;
 
+    logic         branch_flush;
+    logic [31:0]  redirect_pc;
+    logic [5:0] committed_map [0:31];
+
     assign inst_queue_pop = !inst_queue_empty && !stall; 
 
     assign inst_queue_valid = !inst_queue_empty;
@@ -145,7 +149,9 @@ import rv32i_types::*;
     // that checks if the target pc is the same with the next one to be executed, but it can be difficult
     // because everything is out of order. i'm thinking we can look into ROB, but we can leave that for later
     // as like an optimization
-    assign flush = execute_pkg.valid && execute_pkg.branch_taken; 
+
+    // now we just flush if commit is a branch taken inst.
+    assign flush = branch_flush;
 
     // fill in the next rob entry to be pushed in
     always_comb begin 
@@ -175,6 +181,9 @@ import rv32i_types::*;
         rob_wb_din.mem_wmask = wb_pkg.mem_wmask;
         rob_wb_din.mem_rdata = wb_pkg.mem_rdata;
         rob_wb_din.mem_wdata = wb_pkg.mem_wdata;
+        rob_wb_din.branch_taken  = wb_pkg.branch_taken;
+        rob_wb_din.branch_target = wb_pkg.branch_target;
+        rob_wb_din.branch_order  = wb_pkg.branch_order;
     end
 
     assign prs1_s = rs_instr_out.prs_1; // operand sources for inst leavin res. station
@@ -326,7 +335,7 @@ import rv32i_types::*;
     );
 
     queue_rewrite #(
-        .DATA_WIDTH(72), // first 8 bits is the order, then 32 bits are the pc and the last 32 bits are the instruction
+        .DATA_WIDTH(128), // first 64 bits is the order, then 32 bits are the pc and the last 32 bits are the instruction
         .QUEUE_DEPTH(16),
         .ADDR_WIDTH(4)
     ) inst_queue(
@@ -508,7 +517,6 @@ import rv32i_types::*;
 
     commit commit_stage(
         .rst(rst),
-        .flush(flush),
         .rob_empty(rob_empty),
         .rob_dout(rob_dout),
         .rob_pop(rob_pop),
@@ -517,7 +525,9 @@ import rv32i_types::*;
         .rrat_rd_paddr(rrat_rd_paddr),
         .old_preg(old_preg),
         .write_free(write_free),
-        .write_reg(write_reg)
+        .write_reg(write_reg),
+        .branch_flush(branch_flush),
+        .branch_target(redirect_pc)
     );
 
     // RVFI: one instruction reported per ROB pop (in-order commit)
@@ -539,8 +549,10 @@ import rv32i_types::*;
     always_ff @(posedge clk) begin
         if(rst) begin
             fetch_pc <= 32'hAAAAA000;
-            imem_pending <= 1'b0;
             order <= '0;
+        end
+        else if (flush) begin
+            fetch_pc <= redirect_pc; // branch target value
         end
         else begin
             if(inst_queue_push) begin

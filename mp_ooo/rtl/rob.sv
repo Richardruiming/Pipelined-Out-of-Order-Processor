@@ -75,6 +75,9 @@ import rv32i_types::*;
                 mem[wb_rob_idx].mem_wmask <= wb_din.mem_wmask;
                 mem[wb_rob_idx].mem_rdata <= wb_din.mem_rdata;
                 mem[wb_rob_idx].mem_wdata <= wb_din.mem_wdata;
+                mem[wb_rob_idx].branch_taken  <= wb_din.branch_taken;
+                mem[wb_rob_idx].branch_target <= wb_din.branch_target;
+                mem[wb_rob_idx].branch_order  <= wb_din.branch_order;
             end
         end
     end

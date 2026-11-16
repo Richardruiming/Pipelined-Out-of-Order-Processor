@@ -91,7 +91,6 @@ typedef struct packed {
     logic        is_div;
 
     logic        branch_taken;
-    logic [31:0] branch_target;
     logic [63:0] branch_order;
     
 } instr_pkg;
