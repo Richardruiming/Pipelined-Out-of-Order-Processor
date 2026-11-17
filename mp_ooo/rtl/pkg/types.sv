@@ -84,7 +84,7 @@ typedef struct packed {
 
     // these logic determine which reservation the instruction is going to
     logic        is_alu_operation;
-    logic        is_memory_operation;
+    logic        is_memory_operation;   
 
     // for multiplication and division
     logic        is_mul;

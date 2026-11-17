@@ -108,6 +108,7 @@ import rv32i_types::*;
     logic [255:0] dc_dfp_wdata;
     logic [255:0] dc_dfp_rdata;
     logic         dc_dfp_resp;
+    logic         dc_ufp_resp;
 
     // selector to adaptor 
     logic [31:0]  arb_addr;
@@ -117,6 +118,11 @@ import rv32i_types::*;
     logic [255:0] arb_rdata;
     logic         arb_resp;
     logic         arb_ready;
+
+    // commit-time store -> dcache
+    logic [31:0]  st_addr, st_wdata;
+    logic [3:0]   st_wmask;
+    logic         store_done;
 
     logic         branch_flush;
     logic [31:0]  redirect_pc;
@@ -302,12 +308,12 @@ import rv32i_types::*;
         .clk(clk),
         .rst(rst),
 
-        .ufp_addr  (32'b0),
+        .ufp_addr  (st_addr),
         .ufp_rmask (4'b0),
-        .ufp_wmask (4'b0),
-        .ufp_wdata (32'b0),
+        .ufp_wmask (st_wmask),
+        .ufp_wdata (st_wdata),
         .ufp_rdata (),
-        .ufp_resp  (),
+        .ufp_resp  (dc_ufp_resp),
        
         .dfp_addr  (dc_dfp_addr),
         .dfp_read  (dc_dfp_read),
@@ -515,8 +521,21 @@ import rv32i_types::*;
         .rob_wb_idx(wb_rob_idx)
     );
 
+    store_unit store_stage (
+        .clk(clk),
+        .rst(rst),
+        .rob_empty(rob_empty),
+        .rob_dout(rob_dout),
+        .dc_addr(st_addr),
+        .dc_wmask(st_wmask),
+        .dc_wdata(st_wdata),
+        .dc_resp(dc_ufp_resp),
+        .store_done(store_done)
+    );
+
     commit commit_stage(
         .rst(rst),
+        .store_done(store_done),
         .rob_empty(rob_empty),
         .rob_dout(rob_dout),
         .rob_pop(rob_pop),
