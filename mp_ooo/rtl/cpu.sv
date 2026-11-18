@@ -55,10 +55,8 @@ import rv32i_types::*;
     instr_pkg          decode_pkg, rename_pkg, rename_comb_pkg, dispatch_pkg, execute_pkg_in;
 
     // reservation station -> execute
-    // logic              is_alu_operation;
     logic              broadcast_valid;
     logic              rename_valid;
-    // logic [5:0]        renamed_reg;
     logic [5:0]        broadcast_reg;
     logic              rs_in_valid;
     instr_pkg          rs_instr_in, rs_instr_out;
@@ -120,8 +118,8 @@ import rv32i_types::*;
     logic         arb_ready;
 
     // commit-time store -> dcache
-    logic [31:0]  st_addr, st_wdata;
-    logic [3:0]   st_wmask;
+    logic [31:0]  st_addr, st_wdata, ld_rdata;
+    logic [3:0]   st_wmask, ld_rmask;
     logic         store_done;
 
     logic         branch_flush;
@@ -521,12 +519,14 @@ import rv32i_types::*;
         .rob_wb_idx(wb_rob_idx)
     );
 
-    store_unit store_stage (
+    load_store_unit store_stage (
         .clk(clk),
         .rst(rst),
         .rob_empty(rob_empty),
         .rob_dout(rob_dout),
         .dc_addr(st_addr),
+        .dc_rdata(ld_rdata),
+        .dc_rmask(ld_rmask),
         .dc_wmask(st_wmask),
         .dc_wdata(st_wdata),
         .dc_resp(dc_ufp_resp),

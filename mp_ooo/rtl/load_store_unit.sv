@@ -1,4 +1,4 @@
-module store_unit
+module load_store_unit
 import rv32i_types::*;
 (
     input  logic        clk,
@@ -6,8 +6,13 @@ import rv32i_types::*;
     input  logic        rob_empty,
     input  rob_entry    rob_dout,
     output logic [31:0] dc_addr,
+
+    input  logic [3:0]  dc_rmask,
+    input  logic [31:0]  dc_rdata,
+
     output logic [3:0]  dc_wmask,
     output logic [31:0] dc_wdata,
+
     input  logic        dc_resp,
     output logic        store_done
 );
@@ -48,4 +53,4 @@ import rv32i_types::*;
         if (state == THIRD && dc_resp) store_done = 1'b1;
     end
 
-endmodule : store_unit
+endmodule : load_store_unit
