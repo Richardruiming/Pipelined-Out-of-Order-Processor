@@ -253,23 +253,23 @@ dram_if dram(.clk(clk), .rst(rst));
         logic [5:0] p;
 
         $display("============================= CPU SNAPSHOT =================================");
-        $display("------------ FETCH --------------");
-        $display("fetch_pc = %h",dut.fetch_pc);
+        // $display("------------ FETCH --------------");
+        // $display("fetch_pc = %h",dut.fetch_pc);
 
-        show_queue();
+        // show_queue();
 
-        $display("------------------ DECODE -------------------");
-        $display("Instruction in decode stage: order = %0d, pc = %h, op = %s",
-            dut.decode_pkg.order, dut.decode_pkg.pc, dut.decode_pkg.op_ex.name());
-        $display("rd = x%0d (we = %b), rs1 = x%0d (uses = %b), rs2 = x%0d (uses = %b)",
-            dut.decode_pkg.rd_s, dut.decode_pkg.regf_we, dut.decode_pkg.rs1_s, dut.decode_pkg.uses_rs1,
-            dut.decode_pkg.rs2_s, dut.decode_pkg.uses_rs2);
+        // $display("------------------ DECODE -------------------");
+        // $display("Instruction in decode stage: order = %0d, pc = %h, op = %s",
+        //     dut.decode_pkg.order, dut.decode_pkg.pc, dut.decode_pkg.op_ex.name());
+        // $display("rd = x%0d (we = %b), rs1 = x%0d (uses = %b), rs2 = x%0d (uses = %b)",
+        //     dut.decode_pkg.rd_s, dut.decode_pkg.regf_we, dut.decode_pkg.rs1_s, dut.decode_pkg.uses_rs1,
+        //     dut.decode_pkg.rs2_s, dut.decode_pkg.uses_rs2);
 
-        $display("-------------- RENAME (instruction that just left rename) ---------------");
-        $display("order = %0d, pc = %h,, rob_idx = %0d", dut.rename_pkg.order, dut.rename_pkg.pc, dut.rename_pkg.rob_idx);
-        $display("rd:  x%0d -> p%0d", dut.rename_pkg.rd_s,  dut.rename_pkg.prd);
-        $display("rs1: x%0d -> p%0d (ready = %b)", dut.rename_pkg.rs1_s, dut.rename_pkg.prs_1, dut.prs1_ready);
-        $display("rs2: x%0d -> p%0d (ready = %b)", dut.rename_pkg.rs2_s, dut.rename_pkg.prs_2, dut.prs2_ready);
+        // $display("-------------- RENAME (instruction that just left rename) ---------------");
+        // $display("order = %0d, pc = %h,, rob_idx = %0d", dut.rename_pkg.order, dut.rename_pkg.pc, dut.rename_pkg.rob_idx);
+        // $display("rd:  x%0d -> p%0d", dut.rename_pkg.rd_s,  dut.rename_pkg.prd);
+        // $display("rs1: x%0d -> p%0d (ready = %b)", dut.rename_pkg.rs1_s, dut.rename_pkg.prs_1, dut.prs1_ready);
+        // $display("rs2: x%0d -> p%0d (ready = %b)", dut.rename_pkg.rs2_s, dut.rename_pkg.prs_2, dut.prs2_ready);
 
         $display("------------ RESERVATION STATIONS --------------------");
         $display("alu RS:");
@@ -282,18 +282,18 @@ dram_if dram(.clk(clk), .rst(rst));
             if (dut.memory_reservation.RS[i].valid) $display("pc = %h, order = %d, writing to PR%d", 
                 dut.memory_reservation.RS[i].pc, dut.memory_reservation.RS[i].order, dut.memory_reservation.RS[i].prd);
         end
-        $display("----------- RAT -----------");
-        for (int i = 0; i < 32; i++) begin
-            p = dut.rename_stage.RAT[i].paddr;
-            $display("RAT[x%0d] = p%0d, RRAT[x%0d] = p%0d, prf[p%0d] = %h, ready = %b%s",
-                i, p, i, dut.rename_stage.RRAT[i].paddr, p, dut.prf.data[p], dut.prf.pr_ready[p],
-                (p != 6'(i)) ? "  (renamed)" : "");
-        end
+        // $display("----------- RAT -----------");
+        // for (int i = 0; i < 32; i++) begin
+        //     p = dut.rename_stage.RAT[i].paddr;
+        //     $display("RAT[x%0d] = p%0d, RRAT[x%0d] = p%0d, prf[p%0d] = %h, ready = %b%s",
+        //         i, p, i, dut.rename_stage.RRAT[i].paddr, p, dut.prf.data[p], dut.prf.pr_ready[p],
+        //         (p != 6'(i)) ? "  (renamed)" : "");
+        // end
 
-        $display("------------ PRF -------------");
-        for (int i = 0; i < 40; i++) begin
-            $display("p%0d: value = %h, ready = %b", i, dut.prf.data[i], dut.prf.pr_ready[i]);
-        end
+        // $display("------------ PRF -------------");
+        // for (int i = 0; i < 40; i++) begin
+        //     $display("p%0d: value = %h, ready = %b", i, dut.prf.data[i], dut.prf.pr_ready[i]);
+        // end
 
         $display("--- ROB (head = %0d, tail = %0d, count = %0d) ---", dut.rob.read_ptr, dut.rob.write_ptr, dut.rob.curr_count);
         for (int i = 0; i < 16; i++) begin
@@ -372,7 +372,12 @@ dram_if dram(.clk(clk), .rst(rst));
 
     task automatic test_branch();
         $display("------------ test branch ------------------");
-        wait (dut.execute_pkg.valid == 1'b1);
+
+        wait (dut.execute_pkg.order == 8);
+        cpu_snapshot();
+        wait (dut.execute_pkg.order == 9);
+        cpu_snapshot();
+        wait (dut.execute_pkg.order == 10);
         // repeat(10) @(negedge clk);
         // $display("branch happen at pc = %h, order = %h, branch target = %h, branch order = %h",
         //           dut.execute_pkg.pc, dut.execute_pkg.order, 
@@ -436,7 +441,7 @@ dram_if dram(.clk(clk), .rst(rst));
 
         // cpu_snapshot();
         // test_branch(); 
-        repeat(50) @(negedge clk);
+        repeat(3000) @(negedge clk);
 
         $finish;
     end

@@ -52,6 +52,9 @@ import rv32i_types::*;
     logic             prs1_ready, prs2_ready;
     
     rob_entry          rob_din, rob_dout;
+    
+
+
     instr_pkg          decode_pkg, rename_pkg, rename_comb_pkg, dispatch_pkg, execute_pkg_in;
 
     // reservation station -> execute
@@ -118,13 +121,14 @@ import rv32i_types::*;
     logic         arb_ready;
 
     // commit-time store -> dcache
-    logic [31:0]  st_addr, st_wdata, ld_rdata;
+    logic [31:0]  st_addr, st_wdata, ld_addr, ld_rdata;
     logic [3:0]   st_wmask, ld_rmask;
     logic         store_done;
 
     logic         branch_flush;
     logic [31:0]  redirect_pc;
     logic [5:0] committed_map [0:31];
+
 
     assign inst_queue_pop = !inst_queue_empty && !stall; 
 
@@ -230,6 +234,7 @@ import rv32i_types::*;
 
     );
 
+
     free_list available_rename (
         .*,
         .empty(free_list_empty)
@@ -306,11 +311,11 @@ import rv32i_types::*;
         .clk(clk),
         .rst(rst),
 
-        .ufp_addr  (st_addr),
-        .ufp_rmask (4'b0),
+        .ufp_addr  ((|st_wmask) ? st_addr : ld_addr),
+        .ufp_rmask (ld_rmask),
         .ufp_wmask (st_wmask),
         .ufp_wdata (st_wdata),
-        .ufp_rdata (),
+        .ufp_rdata (ld_rdata),
         .ufp_resp  (dc_ufp_resp),
        
         .dfp_addr  (dc_dfp_addr),
@@ -437,8 +442,13 @@ import rv32i_types::*;
         .in_valid (mem_rs_out_valid),
         .in_pkg   (mem_op_in),
         .grant    (mem_grant),
+        .store_done(store_done),
         .busy     (mem_busy),
-        .mem_pkg  (mem_pkg)
+        .mem_pkg  (mem_pkg),
+        .ld_addr  (ld_addr),
+        .ld_rmask (ld_rmask),
+        .ld_rdata (ld_rdata),
+        .ld_resp  (dc_ufp_resp)
     );
 
 
@@ -519,19 +529,23 @@ import rv32i_types::*;
         .rob_wb_idx(wb_rob_idx)
     );
 
-    load_store_unit store_stage (
-        .clk(clk),
-        .rst(rst),
-        .rob_empty(rob_empty),
-        .rob_dout(rob_dout),
-        .dc_addr(st_addr),
-        .dc_rdata(ld_rdata),
-        .dc_rmask(ld_rmask),
-        .dc_wmask(st_wmask),
-        .dc_wdata(st_wdata),
-        .dc_resp(dc_ufp_resp),
-        .store_done(store_done)
-    );
+    // load_store_unit store_stage (
+    //     .rob_empty(rob_empty),
+    //     .rob_dout(rob_dout),
+    //     .dc_addr(st_addr),
+    //     .dc_wmask(st_wmask),
+    //     .dc_wdata(st_wdata),
+    //     .dc_resp(dc_ufp_resp),
+    //     .store_done(store_done)
+    // );
+
+    // logic for storing. This happens when ROB commit the instruction
+    logic head_is_store; // this is the ROB head
+    assign head_is_store = !rob_empty && rob_dout.valid && rob_dout.complete && (|rob_dout.mem_wmask);
+    assign st_addr    = rob_dout.mem_addr;
+    assign st_wdata   = rob_dout.mem_wdata;
+    assign st_wmask   = head_is_store ? rob_dout.mem_wmask : '0; // our cache looks at the masks to start requesting
+    assign store_done = head_is_store && dc_ufp_resp;
 
     commit commit_stage(
         .rst(rst),
@@ -586,4 +600,27 @@ import rv32i_types::*;
 endmodule : cpu
 
 
+module load_store_unit
+import rv32i_types::*;
+(
+    input  rob_entry    rob_dout,
+    input  logic        rob_empty,
 
+    output logic [31:0] dc_addr,
+    output logic [3:0]  dc_wmask,
+    output logic [31:0] dc_wdata,
+    input  logic        dc_resp,
+
+    output logic        store_done
+);
+
+    logic head_is_store;
+
+    assign head_is_store = !rob_empty && rob_dout.valid && rob_dout.complete && (|rob_dout.mem_wmask);
+
+    assign dc_addr    = rob_dout.mem_addr;
+    assign dc_wdata   = rob_dout.mem_wdata;
+    assign dc_wmask   = head_is_store ? rob_dout.mem_wmask : '0; // a nonzero mask is what starts a cache request
+    assign store_done = head_is_store && dc_resp;
+
+endmodule : load_store_unit
