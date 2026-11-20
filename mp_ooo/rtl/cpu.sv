@@ -52,9 +52,6 @@ import rv32i_types::*;
     logic             prs1_ready, prs2_ready;
     
     rob_entry          rob_din, rob_dout;
-    
-
-
     instr_pkg          decode_pkg, rename_pkg, rename_comb_pkg, dispatch_pkg, execute_pkg_in;
 
     // reservation station -> execute
@@ -129,9 +126,7 @@ import rv32i_types::*;
     logic [31:0]  redirect_pc;
     logic [5:0] committed_map [0:31];
 
-
     assign inst_queue_pop = !inst_queue_empty && !stall; 
-
     assign inst_queue_valid = !inst_queue_empty;
 
     // rob_push essentially tells us we have a valid instruction ready to be acted on
@@ -529,16 +524,6 @@ import rv32i_types::*;
         .rob_wb_idx(wb_rob_idx)
     );
 
-    // load_store_unit store_stage (
-    //     .rob_empty(rob_empty),
-    //     .rob_dout(rob_dout),
-    //     .dc_addr(st_addr),
-    //     .dc_wmask(st_wmask),
-    //     .dc_wdata(st_wdata),
-    //     .dc_resp(dc_ufp_resp),
-    //     .store_done(store_done)
-    // );
-
     // logic for storing. This happens when ROB commit the instruction
     logic head_is_store; // this is the ROB head
     assign head_is_store = !rob_empty && rob_dout.valid && rob_dout.complete && (|rob_dout.mem_wmask);
@@ -595,32 +580,4 @@ import rv32i_types::*;
         end
     end
     
-
-
 endmodule : cpu
-
-
-module load_store_unit
-import rv32i_types::*;
-(
-    input  rob_entry    rob_dout,
-    input  logic        rob_empty,
-
-    output logic [31:0] dc_addr,
-    output logic [3:0]  dc_wmask,
-    output logic [31:0] dc_wdata,
-    input  logic        dc_resp,
-
-    output logic        store_done
-);
-
-    logic head_is_store;
-
-    assign head_is_store = !rob_empty && rob_dout.valid && rob_dout.complete && (|rob_dout.mem_wmask);
-
-    assign dc_addr    = rob_dout.mem_addr;
-    assign dc_wdata   = rob_dout.mem_wdata;
-    assign dc_wmask   = head_is_store ? rob_dout.mem_wmask : '0; // a nonzero mask is what starts a cache request
-    assign store_done = head_is_store && dc_resp;
-
-endmodule : load_store_unit
