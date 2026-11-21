@@ -62,8 +62,17 @@ module rename
                 RAT[i].paddr <= 6'(i); // map RAT and RRAT values to first 32 regs of preg initially 
                 RRAT[i].paddr <= 6'(i);
             end 
-        end else if (flush) RAT <= RRAT; 
-        else begin 
+        end else if (flush) begin
+            rename_pkg <= '0; 
+            RAT <= RRAT;
+            if (rrat_we) begin
+                // this can kill us because there is a chance when RRAT is being written the same cycle 
+                // that we flush, which is common when there is a jump. We flush the pipeline while 
+                // committing a ROB entry
+                RAT[rrat_rd_addr].paddr  <= rrat_rd_paddr;
+                RRAT[rrat_rd_addr].paddr <= rrat_rd_paddr;
+            end
+        end else begin 
             rename_pkg <= '0; // default 
             if (rob_push) begin // synced up so that on rob push, we get new pkg
                 rename_pkg <= rename_pkg_next;

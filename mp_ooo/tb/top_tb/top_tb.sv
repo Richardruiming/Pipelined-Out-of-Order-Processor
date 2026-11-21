@@ -386,65 +386,65 @@ dram_if dram(.clk(clk), .rst(rst));
         
     endtask
 
-    initial begin
+    // initial begin
 
-        wait (rst == 1'b0);
-        @(negedge clk);
-        $display("RESET");
-        // cpu_snapshot();
+    //     wait (rst == 1'b0);
+    //     @(negedge clk);
+    //     $display("RESET");
+    //     // cpu_snapshot();
         
-        // downstream_and_linebuffer();
-        // test_downstream();
-        // @(negedge clk);
-        // wait(dut.lb_resp == 1'b1);
-        // @(negedge clk);
-        // wait(dut.lb_resp == 1'b1);
-        // @(negedge clk);
-        // wait(dut.lb_resp == 1'b1);
-        // @(negedge clk);
-        // wait(dut.lb_resp == 1'b1);
-        // @(negedge clk);
-        // show_queue();
-        // @(negedge clk);
-        // show_queue();
+    //     // downstream_and_linebuffer();
+    //     // test_downstream();
+    //     // @(negedge clk);
+    //     // wait(dut.lb_resp == 1'b1);
+    //     // @(negedge clk);
+    //     // wait(dut.lb_resp == 1'b1);
+    //     // @(negedge clk);
+    //     // wait(dut.lb_resp == 1'b1);
+    //     // @(negedge clk);
+    //     // wait(dut.lb_resp == 1'b1);
+    //     // @(negedge clk);
+    //     // show_queue();
+    //     // @(negedge clk);
+    //     // show_queue();
 
-        // DEMO //
-        // push_n_times(2); // fill queue once
-        // push_n_times(15); // fill queue rest
-        // backpressure(); // apply backpressure
-        // free_list();
+    //     // DEMO //
+    //     // push_n_times(2); // fill queue once
+    //     // push_n_times(15); // fill queue rest
+    //     // backpressure(); // apply backpressure
+    //     // free_list();
 
-        // show_rob();
-        // show_RAT();
-        // show_rob();
+    //     // show_rob();
+    //     // show_RAT();
+    //     // show_rob();
 
-        // reservation_to_alu();
+    //     // reservation_to_alu();
 
-        // test_pready();
+    //     // test_pready();
 
-        // test_execute();
+    //     // test_execute();
 
-        // test_writeback();
+    //     // test_writeback();
 
-        // @(posedge clk iff dut.rob_pop);
-        // @(negedge clk);
-        // @(posedge clk iff dut.rob_pop);
-        // @(negedge clk);
-        // @(posedge clk iff dut.rob_pop);
-        // @(negedge clk);
-        // @(posedge clk iff dut.rob_pop);
-        // @(negedge clk);
-        // @(posedge clk iff dut.rob_pop);
-        // @(negedge clk);
-        // @(posedge clk iff dut.rob_pop);
-        // @(negedge clk);
+    //     // @(posedge clk iff dut.rob_pop);
+    //     // @(negedge clk);
+    //     // @(posedge clk iff dut.rob_pop);
+    //     // @(negedge clk);
+    //     // @(posedge clk iff dut.rob_pop);
+    //     // @(negedge clk);
+    //     // @(posedge clk iff dut.rob_pop);
+    //     // @(negedge clk);
+    //     // @(posedge clk iff dut.rob_pop);
+    //     // @(negedge clk);
+    //     // @(posedge clk iff dut.rob_pop);
+    //     // @(negedge clk);
 
-        // cpu_snapshot();
-        // test_branch(); 
-        repeat(3000) @(negedge clk);
+    //     // cpu_snapshot();
+    //     // test_branch(); 
+    //     repeat(3000) @(negedge clk);
 
-        $finish;
-    end
+    //     $finish;
+    // end
 
     always @(posedge clk) begin
         if (mon_itf.halt) begin

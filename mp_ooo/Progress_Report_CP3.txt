@@ -1,0 +1,8 @@
+Load Store:
+    - Our load happens at execute stage (memory_operation.sv) and store happens at ROB commit
+    - Store moved to cpu.sv because it is a simple logic that checks ROB commit and put data on the dcache ports
+    - Therefore, we have a counter in memory_operation.sv that keeps tract of number of stores unexecuted.
+    - No load can happen until all stores are finished. (by 11/20/2026)
+
+Branch Predictor:
+    - 
