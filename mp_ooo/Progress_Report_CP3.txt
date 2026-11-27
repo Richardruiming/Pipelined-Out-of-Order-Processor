@@ -6,3 +6,30 @@ Load Store:
 
 Branch Predictor:
     - 
+
+
+
+guys here are the commands you want to use to run benchmarks:
+I will also copy the performance metric
+------------------------ Our CP3 CPU ---------------------------------
+scons sim PROG=tests/coremark_im.elf DUMP_FSDB=0
+[roi_monitor] Power window stop at time 11746215000
+[roi_monitor] IPC segment stop at time 11746225000
+[roi_monitor] Segment IPC  : 0.257848
+[roi_monitor] Segment time : 11307570000
+$finish called from file "/home/rrhuang2/fa26_ece411_rrhuang2/mp_ooo/mp_ooo/tb/top_tb/top_tb.sv", line 451.
+[spike_dpi_checker] spike_dpi_fini() returned 0
+$finish at simulation time          11747425000
+           V C S   S i m u l a t i o n   R e p o r t
+Time: 11747425000 ps
+CPU Time:    136.020 seconds;       Data structure size:   0.3Mb
+Mon Nov 23 09:58:52 2026
+------------------------------------------------------------------
+
+
+
+scons sim PROG=tests/cp3_release_benches/im/fft.elf DUMP_FSDB=0
+scons sim PROG=tests/cp3_release_benches/im/aes_sha.elf DUMP_FSDB=0
+scons sim PROG=tests/cp3_release_benches/im/image.elf DUMP_FSDB=0
+scons sim PROG=tests/cp3_release_benches/im/compression.elf DUMP_FSDB=0
+scons sim PROG=tests/cp3_release_benches/im/mergesort.elf DUMP_FSDB=0

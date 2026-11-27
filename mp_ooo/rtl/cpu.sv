@@ -229,7 +229,12 @@ import rv32i_types::*;
 
     );
 
-
+    // branch_predictor bp(
+    //     .clk(clk),
+    //     .rst(rst),
+    //     .pc(pc)
+    // );
+    
     free_list available_rename (
         .*,
         .empty(free_list_empty)
