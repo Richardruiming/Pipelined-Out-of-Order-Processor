@@ -26,8 +26,8 @@ module rename
     assign old_preg = RRAT[rrat_rd_addr].paddr; // old reg to free
 
     always_comb begin
-        for(logic [5:0] i = 6'd0; i < 6'd32; i = i + 6'd1) begin
-            committed_map[i[4:0]] = RRAT[i[4:0]].paddr;
+        for (integer unsigned i = 0; i < 32; i++) begin
+            committed_map[i] = RRAT[i].paddr;
         end
     end     
 
@@ -58,7 +58,7 @@ module rename
     always_ff @(posedge clk) begin
         if(rst) begin
             rename_pkg <= '0; // clear pkg on reset
-            for (logic [5:0] i = 6'b0; i < 6'd32; i += 6'd1) begin
+            for (integer unsigned i = 0; i < 32; i++) begin
                 RAT[i].paddr <= 6'(i); // map RAT and RRAT values to first 32 regs of preg initially 
                 RRAT[i].paddr <= 6'(i);
             end 

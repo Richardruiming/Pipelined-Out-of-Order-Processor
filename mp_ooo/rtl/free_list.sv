@@ -37,22 +37,22 @@ module free_list (
         used_regs = '0;
         rebuilt_count = '0;
 
-        for(logic [5:0] i = 6'd0; i < 6'd32; i = i + 6'd1) begin
-            if(rrat_we && rrat_rd_addr == i[4:0]) begin // writeback allocates a reg for jalr and jal on same cycle, so add it if necessary
+        for (integer unsigned i = 0; i < 32; i++) begin
+            if(rrat_we && rrat_rd_addr == 5'(i)) begin // writeback allocates a reg for jalr and jal on same cycle, so add it if necessary
                 used_regs[rrat_rd_paddr] = 1'b1;
             end
             else begin      
-                used_regs[committed_map[i[4:0]]] = 1'b1; // rename gives us all current renamed regs 
+                used_regs[committed_map[i]] = 1'b1; // rename gives us all current renamed regs 
             end
         end
 
-        for (logic [6:0] i = 7'd0; i < 7'd64; i = i + 7'd1) begin // default cleared memory
-            rebuilt_mem[i[5:0]] = '0;
+        for (integer unsigned i = 0; i < 64; i++) begin // default cleared memory
+            rebuilt_mem[i] = '0;
         end
 
-        for (logic [6:0] i = 7'd0; i < 7'd64; i = i + 7'd1) begin
-            if (!used_regs[i[5:0]]) begin // if we have unused registers, we will use them to reconstruct free list after flush
-                rebuilt_mem[rebuilt_count[5:0]] = i[5:0];
+        for (integer unsigned i = 0; i < 64; i++) begin
+            if (!used_regs[i]) begin // if we have unused registers, we will use them to reconstruct free list after flush
+                rebuilt_mem[rebuilt_count[5:0]] = 6'(i);
                 rebuilt_count = rebuilt_count + 7'd1;
             end
         end
@@ -68,8 +68,8 @@ module free_list (
             curr_count <= 7'd32;
             
             // initialize the free list to registers 32-63 (p0-31 used for initial mappings)
-            for (logic [6:0] i = 7'd0; i < 7'd64; i += 7'd1) begin
-                mem[i[5:0]] <= 6'(i + 32);
+            for (integer unsigned i = 0; i < 64; i++) begin
+                mem[i] <= 6'(i + 32);
             end
         end
         else if (flush) begin
@@ -77,13 +77,13 @@ module free_list (
             write_ptr <= rebuilt_count[5:0]; 
             curr_count <= rebuilt_count;
 
-            for (logic [6:0] i = 7'd0; i < 7'd64; i = i + 7'd1) begin // rebuilt free list with unused regs 
-                mem[i[5:0]] <= rebuilt_mem[i[5:0]]; 
+            for (integer unsigned i = 0; i < 64; i++) begin // rebuilt free list with unused regs 
+                mem[i] <= rebuilt_mem[i]; 
             end
         end else begin
             read_ptr <= read_ptr;
-            for (logic [6:0] i = 7'd0; i < 7'd64; i += 7'd1) begin
-                mem[i[5:0]] <= mem[i[5:0]];
+            for (integer unsigned i = 0; i < 64; i++) begin
+                mem[i] <= mem[i];
             end
             if (push) begin
                 mem[write_ptr] <= write_reg;

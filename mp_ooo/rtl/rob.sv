@@ -37,7 +37,7 @@ import rv32i_types::*;
             read_ptr <= '0;
             curr_count <= '0;
             
-            for(logic [4:0] i = 5'd0; i < 5'd16; i += 5'd1) begin
+            for (integer unsigned i = 0; i < 16; i++) begin
                 mem[i].valid <= 1'b0;
             end
 

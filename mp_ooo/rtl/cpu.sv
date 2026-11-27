@@ -15,6 +15,8 @@ import rv32i_types::*;
     input   logic               dram_rvalid
 
 );   
+    logic             unused_dram_raddr; // dram_raddr is required by the testbench interface but not needed
+    assign unused_dram_raddr = &{1'b0, dram_raddr};
     logic [255:0]     unserialized_data; // output from the cacheline adaptor, input to the instruction cache
     logic [255:0]     instruction_cache_rdata; // output from the instruction cache, input to the cpu
     logic             instruction_cache_resp; 

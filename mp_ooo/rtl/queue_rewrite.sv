@@ -1,6 +1,6 @@
 module queue_rewrite #(
     parameter DATA_WIDTH = 32, // Our "parameterizable" parameters
-    parameter QUEUE_DEPTH = 16,
+    parameter integer unsigned QUEUE_DEPTH = 16,
     parameter ADDR_WIDTH = 4 // make sure this is log(QUEUE_DEPTH)
 ) (
     input  logic clk,
