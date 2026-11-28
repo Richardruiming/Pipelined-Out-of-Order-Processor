@@ -132,6 +132,9 @@ import rv32i_types::*;
     logic [31:0] bp_update_pc;
     logic        bp_update_taken, bp_update_en;
 
+    assign bp_update_taken = 1'b0;
+    assign bp_update_en = 1'b0;
+    assign bp_update_pc = 32'h0;
 
     assign inst_queue_pop = !inst_queue_empty && !stall; 
     assign inst_queue_valid = !inst_queue_empty;

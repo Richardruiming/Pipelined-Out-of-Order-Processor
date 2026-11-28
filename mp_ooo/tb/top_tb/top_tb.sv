@@ -407,11 +407,11 @@ dram_if dram(.clk(clk), .rst(rst));
         
     endtask
 
-    initial begin
+    // initial begin
 
-        wait (rst == 1'b0);
-        @(negedge clk);
-        $display("RESET");
+    //     wait (rst == 1'b0);
+    //     @(negedge clk);
+    //     $display("RESET");
         // cpu_snapshot();
         
         // downstream_and_linebuffer();
@@ -461,11 +461,11 @@ dram_if dram(.clk(clk), .rst(rst));
         // @(negedge clk);
 
         // cpu_snapshot();
-        test_branch_predictor(); 
+        // test_branch_predictor(); 
         // repeat(3000) @(negedge clk);
 
-        $finish;
-    end
+    //     $finish;
+    // end
 
     always @(posedge clk) begin
         if (mon_itf.halt) begin
