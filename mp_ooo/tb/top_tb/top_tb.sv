@@ -24,6 +24,20 @@ dram_if dram(.clk(clk), .rst(rst));
         .dram_if(dram.dram)
     );
 
+    // logic [31:0] branch_test_pc;
+    // logic [31:0] branch_test_predicted_target;
+    // logic        branch_test_prediction;
+    // branch_predictor #(
+    //     .NUM_ENTRIES(8),
+    //     .NUM_ENTRIES_width(3)
+    // ) bp(
+    //     .clk(clk),
+    //     .pc(branch_test_pc),
+    //     .predicted_branch_target(branch_test_predicted_target),
+    //     .branch_prediction(branch_test_prediction),
+    //     .rst(rst)
+    // );
+
     // -------------- icache and cacheline adaptor connection testing  ---------------
     logic [255:0] first_read, second_read;
     int           first_cycles, second_cycles;
@@ -183,23 +197,23 @@ dram_if dram(.clk(clk), .rst(rst));
 
     task automatic show_RAT();
     
-    repeat (66) @(negedge clk);
-    $display("free reg at the moment: %d", dut.free_reg);
-    @(negedge clk);
-    $display("free reg at the moment: %d", dut.free_reg);
-    @(negedge clk);
-    $display("free reg at the moment: %d", dut.free_reg);
-    @(negedge clk);
-    $display("free reg at the moment: %d", dut.free_reg);
-    @(negedge clk);
-    $display("free reg at the moment: %d", dut.free_reg);
-    @(negedge clk);
-    $display("free reg at the moment: %d", dut.free_reg);
-    $display("Showing Register Alias Table:");
-    for (int i = 0; i < 32; i++) begin // let's just use the first 10 for now
-        $display("RAT[%d] paddr = %d", i, 
-            dut.rename_stage.RAT[i].paddr);
-    end
+        repeat (66) @(negedge clk);
+        $display("free reg at the moment: %d", dut.free_reg);
+        @(negedge clk);
+        $display("free reg at the moment: %d", dut.free_reg);
+        @(negedge clk);
+        $display("free reg at the moment: %d", dut.free_reg);
+        @(negedge clk);
+        $display("free reg at the moment: %d", dut.free_reg);
+        @(negedge clk);
+        $display("free reg at the moment: %d", dut.free_reg);
+        @(negedge clk);
+        $display("free reg at the moment: %d", dut.free_reg);
+        $display("Showing Register Alias Table:");
+        for (int i = 0; i < 32; i++) begin // let's just use the first 10 for now
+            $display("RAT[%d] paddr = %d", i, 
+                dut.rename_stage.RAT[i].paddr);
+        end
 
 
     endtask
@@ -370,81 +384,88 @@ dram_if dram(.clk(clk), .rst(rst));
         $display("ROB[%0d] complete: %b", rob_idx, dut.rob.mem[rob_idx].complete);
     endtask
 
-    task automatic test_branch();
-        $display("------------ test branch ------------------");
+    logic [31:0] dummy_input;
+    task automatic test_branch_predictor();
+        $display("------------ test branch predictor------------------");
+        for (integer j = 0; j < 32; j++) begin
+            dut.bp_update_en = 1'b1;
+            dut.bp_update_pc = 32'hAAAAA000 + (j * 4);
+            dut.bp_update_taken = 1'b1;
+            @(negedge clk);
+            dut.bp_update_en = 1'b0;
+            @(negedge clk);
+        end
 
-        wait (dut.execute_pkg.order == 8);
-        cpu_snapshot();
-        wait (dut.execute_pkg.order == 9);
-        cpu_snapshot();
-        wait (dut.execute_pkg.order == 10);
-        // repeat(10) @(negedge clk);
-        // $display("branch happen at pc = %h, order = %h, branch target = %h, branch order = %h",
-        //           dut.execute_pkg.pc, dut.execute_pkg.order, 
-        //           dut.execute_pkg.branch_target, dut.execute_pkg.branch_order);
-        cpu_snapshot();
+        // repeat(32) @(negedge clk);
+
+        for (integer i = 0; i < 32; i++) begin
+            @(negedge clk);
+            dut.bp.pc = 32'hAAAAA000 + (i * 4);
+            @(negedge clk);
+            $display("at index %0d, pc = %h, predicted branch = %b", i, 32'hAAAAA000 + (i * 4), dut.bp.branch_prediction);
+        end
         
     endtask
 
-    // initial begin
+    initial begin
 
-    //     wait (rst == 1'b0);
-    //     @(negedge clk);
-    //     $display("RESET");
-    //     // cpu_snapshot();
+        wait (rst == 1'b0);
+        @(negedge clk);
+        $display("RESET");
+        // cpu_snapshot();
         
-    //     // downstream_and_linebuffer();
-    //     // test_downstream();
-    //     // @(negedge clk);
-    //     // wait(dut.lb_resp == 1'b1);
-    //     // @(negedge clk);
-    //     // wait(dut.lb_resp == 1'b1);
-    //     // @(negedge clk);
-    //     // wait(dut.lb_resp == 1'b1);
-    //     // @(negedge clk);
-    //     // wait(dut.lb_resp == 1'b1);
-    //     // @(negedge clk);
-    //     // show_queue();
-    //     // @(negedge clk);
-    //     // show_queue();
+        // downstream_and_linebuffer();
+        // test_downstream();
+        // @(negedge clk);
+        // wait(dut.lb_resp == 1'b1);
+        // @(negedge clk);
+        // wait(dut.lb_resp == 1'b1);
+        // @(negedge clk);
+        // wait(dut.lb_resp == 1'b1);
+        // @(negedge clk);
+        // wait(dut.lb_resp == 1'b1);
+        // @(negedge clk);
+        // show_queue();
+        // @(negedge clk);
+        // show_queue();
 
-    //     // DEMO //
-    //     // push_n_times(2); // fill queue once
-    //     // push_n_times(15); // fill queue rest
-    //     // backpressure(); // apply backpressure
-    //     // free_list();
+        // DEMO //
+        // push_n_times(2); // fill queue once
+        // push_n_times(15); // fill queue rest
+        // backpressure(); // apply backpressure
+        // free_list();
 
-    //     // show_rob();
-    //     // show_RAT();
-    //     // show_rob();
+        // show_rob();
+        // show_RAT();
+        // show_rob();
 
-    //     // reservation_to_alu();
+        // reservation_to_alu();
 
-    //     // test_pready();
+        // test_pready();
 
-    //     // test_execute();
+        // test_execute();
 
-    //     // test_writeback();
+        // test_writeback();
 
-    //     // @(posedge clk iff dut.rob_pop);
-    //     // @(negedge clk);
-    //     // @(posedge clk iff dut.rob_pop);
-    //     // @(negedge clk);
-    //     // @(posedge clk iff dut.rob_pop);
-    //     // @(negedge clk);
-    //     // @(posedge clk iff dut.rob_pop);
-    //     // @(negedge clk);
-    //     // @(posedge clk iff dut.rob_pop);
-    //     // @(negedge clk);
-    //     // @(posedge clk iff dut.rob_pop);
-    //     // @(negedge clk);
+        // @(posedge clk iff dut.rob_pop);
+        // @(negedge clk);
+        // @(posedge clk iff dut.rob_pop);
+        // @(negedge clk);
+        // @(posedge clk iff dut.rob_pop);
+        // @(negedge clk);
+        // @(posedge clk iff dut.rob_pop);
+        // @(negedge clk);
+        // @(posedge clk iff dut.rob_pop);
+        // @(negedge clk);
+        // @(posedge clk iff dut.rob_pop);
+        // @(negedge clk);
 
-    //     // cpu_snapshot();
-    //     // test_branch(); 
-    //     repeat(3000) @(negedge clk);
+        // cpu_snapshot();
+        test_branch_predictor(); 
+        // repeat(3000) @(negedge clk);
 
-    //     $finish;
-    // end
+        $finish;
+    end
 
     always @(posedge clk) begin
         if (mon_itf.halt) begin

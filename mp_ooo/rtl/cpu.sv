@@ -128,6 +128,11 @@ import rv32i_types::*;
     logic [31:0]  redirect_pc;
     logic [5:0] committed_map [0:31];
 
+    // branch predictor logic
+    logic [31:0] bp_update_pc;
+    logic        bp_update_taken, bp_update_en;
+
+
     assign inst_queue_pop = !inst_queue_empty && !stall; 
     assign inst_queue_valid = !inst_queue_empty;
 
@@ -231,11 +236,14 @@ import rv32i_types::*;
 
     );
 
-    // branch_predictor bp(
-    //     .clk(clk),
-    //     .rst(rst),
-    //     .pc(pc)
-    // );
+    branch_predictor bp(
+        .clk(clk),
+        .rst(rst),
+        .update_en(bp_update_en),
+        .update_pc(bp_update_pc),
+        .update_taken(bp_update_taken)
+        // .pc(pc)
+    );
     
     free_list available_rename (
         .*,

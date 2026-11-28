@@ -1,27 +1,33 @@
-// module branch_predictor #(
-//     parameter NUM_ENTRIES = 64
- 
-// ) (
-//     input  logic clk,
-//     input  logic rst,
-//     input  logic branch_valid, // this means it is a branch instr, we need to do prediction
-//     input  logic [31:0]      pc,
-//     output logic branch_prediction
-// );
+module branch_predictor #(
+    parameter NUM_ENTRIES = 64,
+    parameter NUM_ENTRIES_width = 6
+) (
+    input  logic        clk,
+    input  logic        rst,
+    // input  logic [31:0] pc,
+    output logic        branch_prediction,
 
-//     logic [6:0] two_bit_counter [0:NUM_ENTRIES-1]; // 5 bits for pc index, last 2 bits for the counter
-//     logic [6:0] new_entry;
+    // these are the signals to update the predictor after the branch is resolved
+    input  logic        update_en,
+    input  logic [31:0] update_pc,
+    input  logic        update_taken
+);
+    logic [1:0] counter [NUM_ENTRIES];
+    logic [31:0] pc;
+    logic [NUM_ENTRIES_width-1:0] idx;
+    logic [NUM_ENTRIES_width-1:0] update_idx;
 
-//     always_comb begin  
-//         branch_prediction = 1'bx;
-//         two_bit_counter = 'x;
-//         if (branch_valid) begin
-//             for (integer i = 0; i < NUM_ENTRIES; i++) begin
-//                 if (two_bit_counter[i][6:2] == pc[4:0]) begin
-//                     branch_prediction = two_bit_counter[1];
-//                 end
-//             end
-//         end
-//     end
+    assign idx = pc[NUM_ENTRIES_width+1:2];
+    assign update_idx = update_pc[NUM_ENTRIES_width+1:2];
 
-// endmodule
+    assign branch_prediction = counter[idx][1];
+
+    always_ff @(posedge clk) begin
+        if (rst) begin
+            for (integer unsigned i = 0; i < NUM_ENTRIES; i++) counter[i] <= 2'b01; // weakly not-taken at reset。
+        end else if (update_en) begin
+            if (update_taken  && counter[update_idx] != 2'b11) counter[update_idx] <= counter[update_idx] + 2'd1;
+            if (!update_taken && counter[update_idx] != 2'b00) counter[update_idx] <= counter[update_idx] - 2'd1;
+        end
+    end
+endmodule
