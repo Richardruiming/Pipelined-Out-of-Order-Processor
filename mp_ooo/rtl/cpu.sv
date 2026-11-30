@@ -32,7 +32,9 @@ import rv32i_types::*;
     // logic [31:0]      inst_queue_din;
     logic             inst_queue_full;
     logic             inst_queue_pop;
-    logic [127:0]     inst_queue_dout;
+    logic [160:0]     inst_queue_dout; // {pred_target[31:0], pred_taken, order[63:0], pc[31:0], inst[31:0]}
+    logic             fetch_pred_taken;
+    logic [31:0]      fetch_pred_target;
     logic             inst_queue_empty;
     logic             inst_queue_valid;
     logic             imem_pending; // 1 if we have a pending fetch, 0 else 
@@ -132,9 +134,9 @@ import rv32i_types::*;
     logic [31:0] bp_update_pc;
     logic        bp_update_taken, bp_update_en;
 
-    assign bp_update_taken = 1'b0;
-    assign bp_update_en = 1'b0;
-    assign bp_update_pc = 32'h0;
+    // assign bp_update_taken = 1'b0;
+    // assign bp_update_en = 1'b0;
+    // assign bp_update_pc = 32'h0;
 
     assign inst_queue_pop = !inst_queue_empty && !stall; 
     assign inst_queue_valid = !inst_queue_empty;
@@ -179,6 +181,8 @@ import rv32i_types::*;
         rob_din.instr = rename_comb_pkg.instr;
         rob_din.rs1_s = rename_comb_pkg.uses_rs1 ? rename_comb_pkg.rs1_s : 5'd0;
         rob_din.rs2_s = rename_comb_pkg.uses_rs2 ? rename_comb_pkg.rs2_s : 5'd0;
+        rob_din.predicted_branch_taken  = rename_comb_pkg.predicted_branch_taken;
+        rob_din.predicted_branch_target = rename_comb_pkg.predicted_branch_target;
     end
 
     // result info captured into the ROB when an instruction finishes execute (used for RVFI at commit)
@@ -357,7 +361,7 @@ import rv32i_types::*;
     );
 
     queue_rewrite #(
-        .DATA_WIDTH(128), // first 64 bits is the order, then 32 bits are the pc and the last 32 bits are the instruction
+        .DATA_WIDTH(161), // [31:0] instruction, [63:32] pc, [127:64] order, [128] predicted taken, [160:129] predicted target
         .QUEUE_DEPTH(16),
         .ADDR_WIDTH(4)
     ) inst_queue(
@@ -365,7 +369,7 @@ import rv32i_types::*;
         .rst(rst),
         .flush(flush),
         .push(inst_queue_push),
-        .din({order, fetch_pc, fetched_inst}),
+        .din({fetch_pred_target, fetch_pred_taken, order, fetch_pc, fetched_inst}),
 
         .full(inst_queue_full),
         .pop(inst_queue_pop),
@@ -576,6 +580,11 @@ import rv32i_types::*;
     logic [4:0]  rvfi_rd_addr;
     assign rvfi_valid   = rob_pop;
     assign rvfi_rd_addr = rob_dout.regf_we ? rob_dout.rd_addr : 5'd0;
+
+    // placeholder until the predictor drives fetch: we always fetch sequentially, so the
+    // prediction recorded with each instruction is "not taken, next pc is pc + 4"
+    assign fetch_pred_taken  = 1'b0;
+    assign fetch_pred_target = fetch_pc + 32'd4;
 
     assign fetch = !rst && !flush && !inst_queue_full;
     assign inst_queue_push = lb_resp && fetch; // only push if we have a new inst. and queue is not full 

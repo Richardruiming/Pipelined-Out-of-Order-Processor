@@ -396,7 +396,7 @@ dram_if dram(.clk(clk), .rst(rst));
             @(negedge clk);
         end
 
-        // repeat(32) @(negedge clk);
+        repeat(32) @(negedge clk);
 
         for (integer i = 0; i < 32; i++) begin
             @(negedge clk);
@@ -407,7 +407,7 @@ dram_if dram(.clk(clk), .rst(rst));
         
     endtask
 
-    // initial begin
+    initial begin
 
     //     wait (rst == 1'b0);
     //     @(negedge clk);
@@ -461,11 +461,11 @@ dram_if dram(.clk(clk), .rst(rst));
         // @(negedge clk);
 
         // cpu_snapshot();
-        // test_branch_predictor(); 
-        // repeat(3000) @(negedge clk);
+        test_branch_predictor(); 
+        repeat(3000) @(negedge clk);
 
-    //     $finish;
-    // end
+        $finish;
+    end
 
     always @(posedge clk) begin
         if (mon_itf.halt) begin

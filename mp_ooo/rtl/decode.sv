@@ -5,7 +5,7 @@ module decode
     input logic         rst,
     input logic         stall,
     input logic         flush,
-    input logic [127:0] instr_queue_dout,
+    input logic [160:0] instr_queue_dout,
     input logic         instr_valid,
 
     output  instr_pkg     decode_pkg,
@@ -48,6 +48,8 @@ module decode
         decode_pkg_next.instr  = instr;
         decode_pkg_next.valid = instr_valid;
         decode_pkg_next.pc     = pc;
+        decode_pkg_next.predicted_branch_taken  = instr_queue_dout[128];
+        decode_pkg_next.predicted_branch_target = instr_queue_dout[160:129];
         decode_pkg_next.order  = instr_queue_dout[127:64];
         decode_pkg_next.rs1_s  = rs1_s;
         decode_pkg_next.rs2_s  = rs2_s;
@@ -63,6 +65,7 @@ module decode
         decode_pkg_next.opcode = opcode;
         decode_pkg_next.is_alu_operation = 1'b0;
         decode_pkg_next.is_memory_operation = 1'b0;
+        decode_pkg_next.is_branch_operation = 1'b0;
         decode_pkg_next.is_mul = 1'b0;
         decode_pkg_next.is_div = 1'b0;
         
@@ -101,6 +104,7 @@ module decode
                 decode_pkg_next.rs2_s  = '0;
                 decode_pkg_next.renamed  = 1'b1;
                 decode_pkg_next.is_alu_operation = 1'b1;
+                decode_pkg_next.is_branch_operation = 1'b1;
             end
 
             op_b_jalr: begin
@@ -112,6 +116,7 @@ module decode
                 decode_pkg_next.rs2_s  = '0;
                 decode_pkg_next.renamed  = 1'b1;
                 decode_pkg_next.is_alu_operation = 1'b1;
+                decode_pkg_next.is_branch_operation = 1'b1;
             end
 
             op_b_br: begin
@@ -122,6 +127,7 @@ module decode
                 decode_pkg_next.uses_rs2 = 1'b1;
                 decode_pkg_next.renamed  = 1'b0;
                 decode_pkg_next.is_alu_operation = 1'b1;
+                decode_pkg_next.is_branch_operation = 1'b1;
             end
 
             op_b_load: begin

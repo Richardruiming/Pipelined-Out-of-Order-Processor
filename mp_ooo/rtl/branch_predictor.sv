@@ -14,7 +14,7 @@ module branch_predictor #(
 );
     logic [1:0] counter [NUM_ENTRIES];
     logic [31:0] pc;
-    assign pc = '0;
+    // assign pc = '0;
     logic [NUM_ENTRIES_width-1:0] idx;
     logic [NUM_ENTRIES_width-1:0] update_idx;
 

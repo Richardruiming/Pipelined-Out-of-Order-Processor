@@ -82,15 +82,17 @@ typedef struct packed {
     logic [31:0] mem_data;
     logic        mem_to_reg;
 
-    // these logic determine which reservation the instruction is going to
+    // these logic determine which reservation the instruction is going to, or branch
     logic        is_alu_operation;
-    logic        is_memory_operation;   
+    logic        is_memory_operation;
+    logic        is_branch_operation;  
 
     // for multiplication and division
     logic        is_mul;
     logic        is_div;
 
     logic        branch_taken, predicted_branch_taken;
+    logic [31:0] predicted_branch_target;
     logic [63:0] branch_order;
     
 } instr_pkg;
@@ -108,6 +110,8 @@ typedef struct packed { // entries into ROB
     logic branch_taken;
     logic [31:0] branch_target;
     logic [63:0] branch_order;
+    logic        predicted_branch_taken;
+    logic [31:0] predicted_branch_target;
     operation op_type;
 
     logic [31:0] instr;
