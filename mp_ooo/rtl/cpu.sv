@@ -133,7 +133,11 @@ import rv32i_types::*;
     // branch predictor logic
     logic [31:0] bp_update_pc;
     logic        bp_update_taken, bp_update_en;
-
+    logic        branch_prediction; // 1 means taken, 0 means not taken, driven by branch predictor
+    logic        is_jal, is_br; 
+    assign is_br  = (fetched_inst[6:0] == 7'b1100011); // this is kinda sketchy but I think we need to 
+    assign is_jal = (fetched_inst[6:0] == 7'b1101111); // get is_br and is_jal from fetch stage 
+                                                     
     // assign bp_update_taken = 1'b0;
     // assign bp_update_en = 1'b0;
     // assign bp_update_pc = 32'h0;
@@ -246,10 +250,11 @@ import rv32i_types::*;
     branch_predictor bp(
         .clk(clk),
         .rst(rst),
+        .branch_prediction(branch_prediction),
         .update_en(bp_update_en),
         .update_pc(bp_update_pc),
-        .update_taken(bp_update_taken)
-        // .pc(pc)
+        .update_taken(bp_update_taken),
+        .pc(fetch_pc) // predict on fetch, we use hardcode opcode to compare during this stage too
     );
     
     free_list available_rename (
@@ -581,10 +586,14 @@ import rv32i_types::*;
     assign rvfi_valid   = rob_pop;
     assign rvfi_rd_addr = rob_dout.regf_we ? rob_dout.rd_addr : 5'd0;
 
-    // placeholder until the predictor drives fetch: we always fetch sequentially, so the
-    // prediction recorded with each instruction is "not taken, next pc is pc + 4"
-    assign fetch_pred_taken  = 1'b0;
-    assign fetch_pred_target = fetch_pc + 32'd4;
+
+    logic [31:0] fetch_b_imm, fetch_j_imm;
+    assign fetch_b_imm = {{20{fetched_inst[31]}}, fetched_inst[7], fetched_inst[30:25], fetched_inst[11:8], 1'b0};
+    assign fetch_j_imm = {{12{fetched_inst[31]}}, fetched_inst[19:12], fetched_inst[20], fetched_inst[30:21], 1'b0};
+    assign fetch_pred_taken = (is_br && branch_prediction) || is_jal; // jal always taken
+    assign fetch_pred_target = is_jal ? fetch_pc + fetch_j_imm :
+                               fetch_pred_taken ? fetch_pc + fetch_b_imm :
+                               fetch_pc + 32'd4;
 
     assign fetch = !rst && !flush && !inst_queue_full;
     assign inst_queue_push = lb_resp && fetch; // only push if we have a new inst. and queue is not full 
@@ -601,7 +610,8 @@ import rv32i_types::*;
         end
         else begin
             if(inst_queue_push) begin
-                fetch_pc <= fetch_pc + 4;
+                // fetch_pc <= (is_br && branch_prediction) ? fetch_pred_target : fetch_pc + 4;
+                fetch_pc <= fetch_pc + 4; // keep this until branch predictor is tested
                 order <= order + 8'd1;
             end
         end

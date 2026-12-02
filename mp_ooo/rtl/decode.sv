@@ -11,7 +11,8 @@ module decode
     output  instr_pkg     decode_pkg,
 
     output logic [4:0]  rs1_s,
-    output logic [4:0]  rs2_s
+    output logic [4:0]  rs2_s,
+    output logic        is_jal, is_br
 );
 
     logic [31:0] pc;
@@ -44,6 +45,7 @@ module decode
     assign pc    = instr_queue_dout[63:32];
 
     always_comb begin
+        is_jal = 1'b0;
         decode_pkg_next = '0;
         decode_pkg_next.instr  = instr;
         decode_pkg_next.valid = instr_valid;
@@ -105,6 +107,7 @@ module decode
                 decode_pkg_next.renamed  = 1'b1;
                 decode_pkg_next.is_alu_operation = 1'b1;
                 decode_pkg_next.is_branch_operation = 1'b1;
+                is_jal = 1'b1;
             end
 
             op_b_jalr: begin

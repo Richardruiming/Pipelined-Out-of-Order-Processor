@@ -4,7 +4,7 @@ module branch_predictor #(
 ) (
     input  logic        clk,
     input  logic        rst,
-    // input  logic [31:0] pc,
+    input  logic [31:0] pc,
     output logic        branch_prediction,
 
     // these are the signals to update the predictor after the branch is resolved
@@ -13,8 +13,6 @@ module branch_predictor #(
     input  logic        update_taken
 );
     logic [1:0] counter [NUM_ENTRIES];
-    logic [31:0] pc;
-    // assign pc = '0;
     logic [NUM_ENTRIES_width-1:0] idx;
     logic [NUM_ENTRIES_width-1:0] update_idx;
 
