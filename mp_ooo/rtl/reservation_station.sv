@@ -8,7 +8,7 @@ module reservation_station
     input logic [5:0]   broadcast_reg,   // the paddr of that register
     input logic         issue_hold,     
     input logic         instr_in_valid,  
-    input instr_pkg      instr_in,
+    input instr_pkg     instr_in,
 
     output logic        RS_empty, RS_full, instr_out_valid,
     output instr_pkg    instr_out
@@ -31,13 +31,15 @@ module reservation_station
         free_idx    = '0;
         RS_empty    = 1'b1;
         free_count  = '0;
+        oldest_found = 1'b0;
+        oldest_idx = '0;
 
         for (integer unsigned i = 0; i < DEPTH; i++) begin
             if (RS[i].valid) RS_empty = 1'b0;
 
             ready[i] = RS[i].valid && (~RS[i].uses_rs1 || RS[i].prs1_ready) && (~RS[i].uses_rs2 || RS[i].prs2_ready);
 
-            if (ready[i] && !issue_found) begin // we found an instruction that we can output
+            if (ready[i] && (!issue_found || RS[i].order < RS[issue_idx].order)) begin // we found an instruction that we can output
                 issue_found = 1'b1;
                 issue_idx   = DEPTH_ADDR_BIT'(i);
             end
@@ -53,11 +55,9 @@ module reservation_station
         RS_full = (free_count <= 4'd1);
 
         if (IN_ORDER) begin // issue strictly oldest-first
-            oldest_found = 1'b0;
-            oldest_idx   = '0;
             for (integer unsigned i = 0; i < DEPTH; i++) begin
                 if (RS[i].valid) begin
-                    if (!oldest_found || signed'(RS[i].order[7:0] - RS[oldest_idx].order[7:0]) < 0) begin
+                    if (!oldest_found || RS[i].order < RS[oldest_idx].order) begin
                         oldest_found = 1'b1;
                         oldest_idx   = DEPTH_ADDR_BIT'(i);
                     end

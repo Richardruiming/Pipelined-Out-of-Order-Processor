@@ -384,28 +384,28 @@ dram_if dram(.clk(clk), .rst(rst));
         $display("ROB[%0d] complete: %b", rob_idx, dut.rob.mem[rob_idx].complete);
     endtask
 
-    logic [31:0] dummy_input;
-    task automatic test_branch_predictor();
-        $display("------------ test branch predictor------------------");
-        for (integer j = 0; j < 32; j++) begin
-            dut.bp_update_en = 1'b1;
-            dut.bp_update_pc = 32'hAAAAA000 + (j * 4);
-            dut.bp_update_taken = 1'b1;
-            @(negedge clk);
-            dut.bp_update_en = 1'b0;
-            @(negedge clk);
-        end
+    // logic [31:0] dummy_input;
+    // task automatic test_branch_predictor();
+    //     $display("------------ test branch predictor------------------");
+    //     for (integer j = 0; j < 32; j++) begin
+    //         dut.bp_update_en = 1'b1;
+    //         dut.bp_update_pc = 32'hAAAAA000 + (j * 4);
+    //         dut.bp_update_taken = 1'b1;
+    //         @(negedge clk);
+    //         dut.bp_update_en = 1'b0;
+    //         @(negedge clk);
+    //     end
 
-        repeat(32) @(negedge clk);
+    //     repeat(32) @(negedge clk);
 
-        for (integer i = 0; i < 32; i++) begin
-            @(negedge clk);
-            dut.bp.pc = 32'hAAAAA000 + (i * 4);
-            @(negedge clk);
-            $display("at index %0d, pc = %h, predicted branch = %b", i, 32'hAAAAA000 + (i * 4), dut.bp.branch_prediction);
-        end
+    //     for (integer i = 0; i < 32; i++) begin
+    //         @(negedge clk);
+    //         dut.bp.pc = 32'hAAAAA000 + (i * 4);
+    //         @(negedge clk);
+    //         $display("at index %0d, pc = %h, predicted branch = %b", i, 32'hAAAAA000 + (i * 4), dut.bp.branch_prediction);
+    //     end
         
-    endtask
+    // endtask
 
     initial begin
 
@@ -461,10 +461,10 @@ dram_if dram(.clk(clk), .rst(rst));
         // @(negedge clk);
 
         // cpu_snapshot();
-        test_branch_predictor(); 
-        repeat(3000) @(negedge clk);
+        // test_branch_predictor(); 
+        // repeat(3000) @(negedge clk);
 
-        $finish;
+        // $finish;
     end
 
     always @(posedge clk) begin

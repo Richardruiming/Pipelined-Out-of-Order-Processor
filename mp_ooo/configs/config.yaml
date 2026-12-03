@@ -40,7 +40,7 @@ top_tb:
     tb_name: top_tb
     clock_period: 10000
     builder: cpu
-    commit_log_frequency: 200
+    commit_log_frequency: 100000
     rvfi_enabled: true
     rvfi_channels: 1
     binary_compilation_enabled: true
