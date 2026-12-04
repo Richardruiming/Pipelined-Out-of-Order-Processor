@@ -32,7 +32,7 @@ import rv32i_types::*;
     // logic [31:0]      inst_queue_din;
     logic             inst_queue_full;
     logic             inst_queue_pop;
-    logic [160:0]     inst_queue_dout; // {pred_target[31:0], pred_taken, order[63:0], pc[31:0], inst[31:0]}
+    logic [166:0]     inst_queue_dout; // {pred_idx [5:0], pred_target[31:0], pred_taken, order[63:0], pc[31:0], inst[31:0]}
     logic             fetch_pred_taken;
     logic [31:0]      fetch_pred_target;
     logic             inst_queue_empty;
@@ -131,16 +131,35 @@ import rv32i_types::*;
     logic [5:0] committed_map [0:31];
 
     // branch predictor logic
-    logic [31:0] bp_update_pc;
+    logic [5:0]  bp_prediction_idx;
+    logic [5:0]  bp_update_idx;
+    
     logic        bp_update_taken, bp_update_en;
     logic        branch_prediction; // 1 means taken, 0 means not taken, driven by branch predictor
-    logic        is_jal, is_br; 
+    logic        is_jal, is_jalr, is_br; 
+
+    // btb signals
+    logic        btb_hit;
+    logic [31:0] btb_target;
+
+    logic        btb_update_en;
+    logic [31:0] btb_update_pc;
+    logic [31:0] btb_update_target;
+
     assign is_br  = (fetched_inst[6:0] == 7'b1100011); // this is kinda sketchy but I think we need to 
     assign is_jal = (fetched_inst[6:0] == 7'b1101111); // get is_br and is_jal from fetch stage 
-                                                     
-    // assign bp_update_taken = 1'b0;
-    // assign bp_update_en = 1'b0;
-    // assign bp_update_pc = 32'h0;
+    assign is_jalr = (fetched_inst[6:0] == 7'b1100111);
+
+    // update bimodal predictor if we pop a branch from ROB
+    // update taken variable and pc with data from poppped rob entry                                 
+    assign bp_update_taken = rob_dout.branch_taken; 
+    assign bp_update_en = rob_pop && (rob_dout.op_type == ex_branch);
+    assign bp_update_idx = rob_dout.predicted_branch_idx;
+
+    // update btb
+    assign btb_update_en = rob_pop && rob_dout.branch_taken && (rob_dout.op_type == ex_branch || rob_dout.op_type == ex_jal || rob_dout.op_type == ex_jalr);
+    assign btb_update_pc = rob_dout.pc;
+    assign btb_update_target = rob_dout.pc_wdata;
 
     assign inst_queue_pop = !inst_queue_empty && !stall; 
     assign inst_queue_valid = !inst_queue_empty;
@@ -187,6 +206,7 @@ import rv32i_types::*;
         rob_din.rs2_s = rename_comb_pkg.uses_rs2 ? rename_comb_pkg.rs2_s : 5'd0;
         rob_din.predicted_branch_taken  = rename_comb_pkg.predicted_branch_taken;
         rob_din.predicted_branch_target = rename_comb_pkg.predicted_branch_target;
+        rob_din.predicted_branch_idx = rename_comb_pkg.predicted_branch_idx;
     end
 
     // result info captured into the ROB when an instruction finishes execute (used for RVFI at commit)
@@ -251,12 +271,24 @@ import rv32i_types::*;
         .clk(clk),
         .rst(rst),
         .branch_prediction(branch_prediction),
+        .prediction_idx(bp_prediction_idx),
         .update_en(bp_update_en),
-        .update_pc(bp_update_pc),
+        .update_idx(bp_update_idx),
         .update_taken(bp_update_taken),
         .pc(fetch_pc) // predict on fetch, we use hardcode opcode to compare during this stage too
     );
     
+    btb btb(
+        .clk(clk),
+        .rst(rst),
+        .pc(fetch_pc),
+        .btb_hit(btb_hit),
+        .btb_target(btb_target),
+        .update_en(btb_update_en),
+        .update_pc(btb_update_pc),
+        .update_target(btb_update_target)
+    );
+
     free_list available_rename (
         .*,
         .empty(free_list_empty)
@@ -366,7 +398,7 @@ import rv32i_types::*;
     );
 
     queue_rewrite #(
-        .DATA_WIDTH(161), // [31:0] instruction, [63:32] pc, [127:64] order, [128] predicted taken, [160:129] predicted target
+        .DATA_WIDTH(166), // [31:0] instruction, [63:32] pc, [127:64] order, [128] predicted taken, [160:129] predicted target, [166:161] pred idx
         .QUEUE_DEPTH(16),
         .ADDR_WIDTH(4)
     ) inst_queue(
@@ -374,7 +406,7 @@ import rv32i_types::*;
         .rst(rst),
         .flush(flush),
         .push(inst_queue_push),
-        .din({fetch_pred_target, fetch_pred_taken, order, fetch_pc, fetched_inst}),
+        .din({bp_prediction_idx, fetch_pred_target, fetch_pred_taken, order, fetch_pc, fetched_inst}),
 
         .full(inst_queue_full),
         .pop(inst_queue_pop),
@@ -382,7 +414,10 @@ import rv32i_types::*;
         .empty(inst_queue_empty)
     );
 
-    reservation_station alu_reservation (
+    reservation_station #(
+            .DEPTH(8),
+            .DEPTH_ADDR_BIT(3)
+        ) alu_reservation (
         .clk             (clk),
         .rst             (rst),
         .stall           (1'b0), // issue/insert never wait on the front-end stall (it would deadlock a full RS)
@@ -399,7 +434,10 @@ import rv32i_types::*;
         .instr_out       (rs_instr_out)
     );
 
-    reservation_station mul_div_reservation (
+    reservation_station #(
+            .DEPTH(8),
+            .DEPTH_ADDR_BIT(3)
+        ) mul_div_reservation (
         .clk(clk),
         .rst(rst),
         .stall(1'b0),
@@ -415,7 +453,11 @@ import rv32i_types::*;
         .instr_out(mul_div_rs_out)
     );
 
-    reservation_station #(.IN_ORDER(1)) memory_reservation (
+    reservation_station #(
+            // .DEPTH(8),
+            // .DEPTH_ADDR_BIT(3),
+            .IN_ORDER(1)
+        ) memory_reservation (
         .clk             (clk),
         .rst             (rst),
         .stall           (1'b0), // issue/insert never wait on the front-end stall (it would deadlock a full RS)
@@ -590,10 +632,42 @@ import rv32i_types::*;
     logic [31:0] fetch_b_imm, fetch_j_imm;
     assign fetch_b_imm = {{20{fetched_inst[31]}}, fetched_inst[7], fetched_inst[30:25], fetched_inst[11:8], 1'b0};
     assign fetch_j_imm = {{12{fetched_inst[31]}}, fetched_inst[19:12], fetched_inst[20], fetched_inst[30:21], 1'b0};
-    assign fetch_pred_taken = (is_br && branch_prediction) || is_jal; // jal always taken
-    assign fetch_pred_target = is_jal ? fetch_pc + fetch_j_imm :
-                               fetch_pred_taken ? fetch_pc + fetch_b_imm :
-                               fetch_pc + 32'd4;
+    
+    always_comb begin
+        fetch_pred_taken = 1'b0; // default
+        fetch_pred_target = fetch_pc + 32'd4;
+
+        if(is_br) begin
+            if(branch_prediction) begin // if we predixt taken
+                fetch_pred_taken = 1'b1;
+                
+                if(btb_hit) begin // assign target to btb target if possible 
+                    fetch_pred_target = btb_target;
+                end
+                else begin
+                    fetch_pred_target = fetch_pc + fetch_b_imm;
+                end
+            end
+        end
+
+        else if (is_jal) begin // always taken 
+            fetch_pred_taken = 1'b1;
+
+            if(btb_hit) begin
+                fetch_pred_taken = btb_target;
+            end
+            else begin
+                fetch_pred_target = fetch_pc + fetch_j_imm;
+            end
+        end
+
+        else if(is_jalr) begin
+            if(btb_hit) begin
+                fetch_pred_taken = 1'b1;
+                fetch_pred_target = btb_target;
+            end
+        end
+    end
 
     assign fetch = !rst && !flush && !inst_queue_full;
     assign inst_queue_push = lb_resp && fetch; // only push if we have a new inst. and queue is not full 
@@ -610,8 +684,8 @@ import rv32i_types::*;
         end
         else begin
             if(inst_queue_push) begin
-                // fetch_pc <= (is_br && branch_prediction) ? fetch_pred_target : fetch_pc + 4;
-                fetch_pc <= fetch_pc + 4; // keep this until branch predictor is tested
+                fetch_pc <= fetch_pred_target;
+                // fetch_pc <= fetch_pc + 4; // keep this until branch predictor is tested
                 order <= order + 8'd1;
             end
         end

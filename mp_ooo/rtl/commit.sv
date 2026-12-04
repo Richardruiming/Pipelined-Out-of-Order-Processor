@@ -43,12 +43,12 @@ always_comb begin
             write_reg = old_preg;
         end
 
-        // on commit, we signal branch taken to the rest of the cpu
-        // this way, we can just get rid of all intructions in cpu
-        // easiest implementation
-        if(rob_dout.branch_taken && (rob_dout.op_type == ex_branch || rob_dout.op_type == ex_jal || rob_dout.op_type == ex_jalr)) begin
+        // flush if the predicted branch is not equal to the actual pc value we used 
+        // in execute, we assign pc_wdata to next_pc, so we can use it here to compare branch target to acual next pc 
+        if((rob_dout.op_type == ex_branch || rob_dout.op_type == ex_jal || rob_dout.op_type == ex_jalr)
+            && (rob_dout.predicted_branch_target != rob_dout.pc_wdata)) begin
             branch_flush = 1'b1;
-            branch_target = rob_dout.branch_target;
+            branch_target = rob_dout.pc_wdata;
         end
     end
 end

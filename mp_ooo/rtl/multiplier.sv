@@ -17,7 +17,7 @@ import rv32i_types::*;
         .a_width     (32),
         .b_width     (32),
         .tc_mode     (0),
-        .num_cyc     (8),
+        .num_cyc     (4),
         .rst_mode    (0),
         .input_mode  (1),
         .output_mode (1),

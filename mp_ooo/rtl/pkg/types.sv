@@ -94,6 +94,8 @@ typedef struct packed {
     logic        branch_taken, predicted_branch_taken;
     logic [31:0] predicted_branch_target;
     logic [63:0] branch_order;
+
+    logic [5:0]  predicted_branch_idx;
     
 } instr_pkg;
 
@@ -112,6 +114,7 @@ typedef struct packed { // entries into ROB
     logic [63:0] branch_order;
     logic        predicted_branch_taken;
     logic [31:0] predicted_branch_target;
+    logic [5:0]  predicted_branch_idx;
     operation op_type;
 
     logic [31:0] instr;

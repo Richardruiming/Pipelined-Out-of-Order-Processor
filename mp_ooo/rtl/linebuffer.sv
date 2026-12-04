@@ -29,20 +29,24 @@ module linebuffer (
     logic         valid_inst;
     logic         idle;
 
+    logic [31:0] pending_addr;
+
     always_ff @(posedge clk) begin
-        if(rst || flush) begin
+        if(rst) begin
             base_pc <= '0;
             lb_data <= '0;
             valid_inst <= 1'b0;
             idle <= 1'b1;
             inst_cache_rmask <= '0;
+            pending_addr <= '0;
         end
-        else if(idle && fetch && !hit) begin
+        else if(idle && fetch && !flush && !hit) begin
+            pending_addr <= {pc_req[31:5], 5'b0};
             inst_cache_rmask <= 4'b1111;
             idle <= 1'b0;
         end
         else if(!idle && inst_cache_resp) begin
-            base_pc <= {pc_req[31:5], 5'b0};
+            base_pc <= pending_addr;
             lb_data <= inst_cache_rdata;
             valid_inst <= 1'b1;
             idle <= 1'b1;
@@ -57,14 +61,13 @@ module linebuffer (
         hit = valid_inst && (pc_req[31:5] == base_pc[31:5]);
 
         // if we are serving a request and hit, signal that data is ready to be read
-        lb_resp = fetch && hit && idle;
+        lb_resp = fetch && hit && !flush;
 
         // we output the instruction specified by cacheline offset 
         inst_out = lb_data[32*pc_req[4:2] +: 32];
 
-        inst_cache_addr = {pc_req[31:5], 5'b00000};
+        inst_cache_addr = idle ? {pc_req[31:5], 5'b00000} : pending_addr;
 
-       
     end
 
 endmodule : linebuffer

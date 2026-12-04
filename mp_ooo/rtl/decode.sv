@@ -5,7 +5,7 @@ module decode
     input logic         rst,
     input logic         stall,
     input logic         flush,
-    input logic [160:0] instr_queue_dout,
+    input logic [166:0] instr_queue_dout,
     input logic         instr_valid,
 
     output  instr_pkg     decode_pkg,
@@ -51,6 +51,7 @@ module decode
         decode_pkg_next.predicted_branch_taken  = instr_queue_dout[128];
         decode_pkg_next.predicted_branch_target = instr_queue_dout[160:129];
         decode_pkg_next.order  = instr_queue_dout[127:64];
+        decode_pkg_next.predicted_branch_idx = instr_queue_dout[166:161];
         decode_pkg_next.rs1_s  = rs1_s;
         decode_pkg_next.rs2_s  = rs2_s;
         decode_pkg_next.uses_rs1 = '0;
