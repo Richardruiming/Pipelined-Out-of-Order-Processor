@@ -476,4 +476,47 @@ dram_if dram(.clk(clk), .rst(rst));
         end
     end
 
+
+    longint unsigned pc_cycles, pc_commits, branch_count, branch_misspredict, jal_count, jal_mispredict, jalr_count, jalr_mispredict, flush_count;
+    initial begin
+        pc_cycles = 0; 
+        pc_commits = 0; 
+        branch_count = 0; 
+        branch_misspredict = 0; 
+        jal_count = 0; 
+        jal_mispredict = 0;
+        jalr_count = 0; 
+        jalr_mispredict = 0; 
+        flush_count = 0;
+    end
+    always @(posedge clk) if (!rst) begin
+        pc_cycles++;
+        if (dut.flush) flush_count++;
+        if (dut.rob_pop) begin
+            pc_commits++;
+            case (dut.rob_dout.op_type)
+                // flush and the commit are asserted in the same cycle 
+                // so when we get a flush at commit we instantly know which type of mispredict it is
+                rv32i_types::ex_branch: begin 
+                    branch_count++;   
+                    if (dut.branch_flush) branch_misspredict++;   
+                end
+                rv32i_types::ex_jal:    begin 
+                    jal_count++;  
+                    if (dut.branch_flush) jal_mispredict++;  
+                end
+                rv32i_types::ex_jalr:   begin 
+                    jalr_count++; 
+                    if (dut.branch_flush) jalr_mispredict++; 
+                end
+            endcase
+        end
+    end
+    final begin
+        $display("[BP] cycles=%0d commits=%0d IPC=%0.3f", pc_cycles, pc_commits, real'(pc_commits)/real'(pc_cycles));
+        $display("[BRANCH] br happened %0d times and mispredict times %0d (%0.1f%%)", branch_count, branch_misspredict, branch_count? 100.0*branch_misspredict/branch_count: 0.0);
+        $display("[JAL] jal happened %0d times and mispredict %0d times(%0.1f%%)", jal_count,  jal_mispredict,  jal_count  ? 100.0*jal_mispredict/jal_count: 0.0);
+        $display("[JALR] jalr happened %0d times and mispredict %0d times (%0.1f%%)", jalr_count, jalr_mispredict, jalr_count ? 100.0*jalr_mispredict/jalr_count: 0.0);
+    end
+
     `include `RVFI_REFERENCE_FILE
