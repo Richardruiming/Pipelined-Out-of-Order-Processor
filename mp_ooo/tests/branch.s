@@ -3,7 +3,7 @@ branch.s:
 .section .text
 .globl _start
 _start:
-    li   t0, 15    
+    li   t0, 500    
 loop:
     addi t0, t0, -1   
     bnez t0, loop    

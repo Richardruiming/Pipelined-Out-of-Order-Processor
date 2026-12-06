@@ -6,13 +6,13 @@ module branch_predictor #(
     input  logic        rst,
     input  logic [31:0] pc,
     output logic        branch_prediction,
-    output logic [NUM_ENTRIES-1:0] prediction_idx, 
+    output logic [NUM_ENTRIES_width-1:0] prediction_idx, 
 
 
     // these are the signals to update the predictor after the branch is resolved
     input  logic        update_en,
     input  logic        update_taken,
-    input  logic [NUM_ENTRIES-1:0] update_idx // we now pass in the index instead of pc becuase ghr changes during execution, so its not direct pc -> index map anymore 
+    input  logic [NUM_ENTRIES_width-1:0] update_idx // we now pass in the index instead of pc becuase ghr changes during execution, so its not direct pc -> index map anymore 
 );
     
     logic [1:0] counter [NUM_ENTRIES];

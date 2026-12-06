@@ -398,7 +398,7 @@ import rv32i_types::*;
     );
 
     queue_rewrite #(
-        .DATA_WIDTH(166), // [31:0] instruction, [63:32] pc, [127:64] order, [128] predicted taken, [160:129] predicted target, [166:161] pred idx
+        .DATA_WIDTH(167), // [31:0] instruction, [63:32] pc, [127:64] order, [128] predicted taken, [160:129] predicted target, [166:161] pred idx
         .QUEUE_DEPTH(16),
         .ADDR_WIDTH(4)
     ) inst_queue(
@@ -654,7 +654,7 @@ import rv32i_types::*;
             fetch_pred_taken = 1'b1;
 
             if(btb_hit) begin
-                fetch_pred_taken = btb_target;
+                fetch_pred_target = btb_target;
             end
             else begin
                 fetch_pred_target = fetch_pc + fetch_j_imm;
