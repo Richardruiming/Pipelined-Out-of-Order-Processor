@@ -137,6 +137,9 @@ import rv32i_types::*;
     logic        bp_update_taken, bp_update_en;
     logic        branch_prediction; // 1 means taken, 0 means not taken, driven by branch predictor
     logic        is_jal, is_jalr, is_br; 
+    logic bp_prediction_valid;
+    logic bp_update_ready;
+    logic bp_init_done;
 
     // btb signals
     logic        btb_hit;
@@ -275,7 +278,10 @@ import rv32i_types::*;
         .update_en(bp_update_en),
         .update_idx(bp_update_idx),
         .update_taken(bp_update_taken),
-        .pc(fetch_pc) // predict on fetch, we use hardcode opcode to compare during this stage too
+        .pc(fetch_pc), // predict on fetch, we use hardcode opcode to compare during this stage too
+        .prediction_valid(bp_prediction_valid),
+        .update_ready(bp_update_ready),
+        .init_done(bp_init_done)
     );
     
     btb btb(
@@ -381,7 +387,9 @@ import rv32i_types::*;
     );
 
     // linebuffer sits IN BETWEEN cpu and cache 
-    linebuffer linebuffer(
+    linebuffer #(
+        .PREFETCH_DISTANCE(1) // IPC drops when we prefetch more than 1 line ahead
+    ) linebuffer (
         .clk(clk),
         .rst(rst),
 
@@ -454,8 +462,8 @@ import rv32i_types::*;
     );
 
     reservation_station #(
-            // .DEPTH(8),
-            // .DEPTH_ADDR_BIT(3),
+            .DEPTH(8),
+            .DEPTH_ADDR_BIT(3),
             .IN_ORDER(1)
         ) memory_reservation (
         .clk             (clk),
@@ -464,7 +472,7 @@ import rv32i_types::*;
         .flush           (flush),
         .broadcast_valid (broadcast_valid),
         .broadcast_reg   (broadcast_reg),
-        .issue_hold      (mem_busy || mem_rs_out_valid), // one memory op in flight at a time
+        .issue_hold      (mem_rs_out_valid || (mem_busy && !mem_grant)), // one memory op in flight at a time
         .instr_in_valid  (rename_pkg.valid && rename_pkg.is_memory_operation), 
         .instr_in        (dispatch_pkg),
         .RS_empty        (),
@@ -614,7 +622,8 @@ import rv32i_types::*;
         .write_free(write_free),
         .write_reg(write_reg),
         .branch_flush(branch_flush),
-        .branch_target(redirect_pc)
+        .branch_target(redirect_pc),
+        .bp_update_ready(bp_update_ready)
     );
 
     // RVFI: one instruction reported per ROB pop (in-order commit)
@@ -669,8 +678,8 @@ import rv32i_types::*;
         end
     end
 
-    assign fetch = !rst && !flush && !inst_queue_full;
-    assign inst_queue_push = lb_resp && fetch; // only push if we have a new inst. and queue is not full 
+    assign fetch = !rst && !flush && !inst_queue_full && bp_init_done; // only fetch after predictor inits 
+    assign inst_queue_push = lb_resp && fetch && (!is_br || bp_prediction_valid); // only push if we have a new inst. and queue is not full, also can't push on a branch until we get prediciton
 
     // if reset, set pc to default
     // else, for now, if we push into queue, get next inst.

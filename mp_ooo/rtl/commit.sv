@@ -6,6 +6,7 @@ import rv32i_types::*;
     input logic        rob_empty,
     input logic        store_done, // we make sure we don't pop a new instruction 
                                    // when we haven't finished the last store
+    input logic        bp_update_ready, // so we know when sram can update prediction
     input rob_entry    rob_dout,
     output logic       rob_pop,
 
@@ -31,7 +32,7 @@ always_comb begin
     branch_flush = 1'b0;
     branch_target = '0;
 
-    if(!rst && !rob_empty && rob_dout.valid && rob_dout.complete && (!(|rob_dout.mem_wmask) || store_done)) begin // pop if rob head is valid and complete
+    if(!rst && !rob_empty && rob_dout.valid && rob_dout.complete && (!(|rob_dout.mem_wmask) || store_done) && ((rob_dout.op_type != ex_branch) || bp_update_ready)) begin // pop if rob head is valid and complete
         rob_pop = 1'b1;
 
         if(rob_dout.regf_we && rob_dout.rd_addr != 5'd0) begin // wb to rrat if we write to rd

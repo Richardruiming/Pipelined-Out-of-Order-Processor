@@ -37,7 +37,8 @@ module reservation_station
         for (integer unsigned i = 0; i < DEPTH; i++) begin
             if (RS[i].valid) RS_empty = 1'b0;
 
-            ready[i] = RS[i].valid && (~RS[i].uses_rs1 || RS[i].prs1_ready) && (~RS[i].uses_rs2 || RS[i].prs2_ready);
+            ready[i] = RS[i].valid && (!RS[i].uses_rs1 || RS[i].prs1_ready || (broadcast_valid && RS[i].prs_1 == broadcast_reg)) &&
+                        (!RS[i].uses_rs2 || RS[i].prs2_ready || (broadcast_valid && RS[i].prs_2 == broadcast_reg));
 
             if (ready[i] && (!issue_found || RS[i].order < RS[issue_idx].order)) begin // we found an instruction that we can output
                 issue_found = 1'b1;

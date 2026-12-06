@@ -1,0 +1,3 @@
+Baseline from CP3: coremark IPC 0.29
+Added Gshare and BTB: coremark IPC 0.425
+Added Stream Buffer Prefetching: coremark IPC 0.48
