@@ -124,12 +124,12 @@ dram_if dram(.clk(clk), .rst(rst));
         //     $fatal(0, "[LB TEST] TIMEOUT waiting for lb_resp");
         // end
 
-        wait(dut.instruction_cache_resp == 1'b1);
-        $display("icache state: %b",dut.icache.state);
+        // wait(dut.instruction_cache_resp == 1'b1);
+        // $display("icache state: %b",dut.icache.state);
 
 
-        repeat (66) @(negedge clk);
-        $display("[LB TEST] linebuffer data = %h", dut.linebuffer.lb_data);
+        // repeat (66) @(negedge clk);
+        // $display("[LB TEST] linebuffer data = %h", dut.linebuffer.lb_data);
 
     endtask
 

@@ -21,10 +21,10 @@ module branch_predictor #(
     
     // the counter is no longer ff, it is sram 
     logic [NUM_ENTRIES_width-1:0] idx;
-    logic [NUM_ENTRIES_width-1:0] ghr; // global history register, remembers the recent branch history 
-
-    assign idx = pc[NUM_ENTRIES_width+1:2] ^ ghr; // gshare xors pc with global history 
+    logic [NUM_ENTRIES_width-1:0] ghr; // global history register, remembers the recent branch history   
     
+    assign idx = pc[NUM_ENTRIES_width+1:2] ^ ghr; // gshare xors pc with global history 
+   
     // signals for the counter updating port 
     logic csb0;
     logic web0;
