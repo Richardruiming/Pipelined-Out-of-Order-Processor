@@ -5,7 +5,13 @@ Load Store:
     - No load can happen until all stores are finished. (by 11/20/2026)
 
 Branch Predictor:
-    - 
+    - We decided to go with Gshare branch Predictor
+        - we have a global history register that XOR with the Predictor
+        - index into huge table of 2-bit-counters
+        - fetch from branch target if predict taken and BTB hit
+    - IPC sitting comfortably at 0.425 ish
+    - One of the greatest piece of code is the mispredict calculator in top_tb
+        - feasible because our flush is asserted on the same cycle with ROB commit   
 
 
 
